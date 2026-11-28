@@ -1,0 +1,926 @@
+// Sakhi Lite screens: the field coordinator's groups, a Didi's page, Tools, and the guided session.
+// The coordinator holds the phone. Learner-facing words can be played aloud in the chosen language.
+// Every answer is saved to that Didi's own record as it happens; problems are saved as a TYPE only.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Check, ChevronRight } from 'lucide-react'
+import { ScreenShell } from '../components/ScreenShell'
+import { SpeakControls } from '../components/speech/SpeakControls'
+import { useApp, moduleOfLesson } from '../state/AppState'
+import type { StringKey } from '../i18n/strings'
+import type { Concept } from '../assessment/types'
+import type { LearnerProfile } from '../progress/types'
+import { LESSONS } from '../learning/storage'
+import { BUSINESS_WORDS, exampleAmounts, playLine } from '../coaching/playbook'
+import { practiceFor, type SessionPractice } from '../coaching/sessionContent'
+import { challengeWording, mainChallengeFor } from '../progress/challenges'
+import { BigMic, PictureCard } from '../helper/voice'
+import { AskPanel } from '../ask/AskPanel'
+import { loadQuestions } from '../ask/logic'
+import {
+  GROUPS,
+  PROBLEM_TYPES,
+  PROBLEMS_BY_ID,
+  STEP_MINUTES,
+  TOPIC_ORDER,
+  groupOf,
+  loadSessions,
+  matchProblem,
+  newSession,
+  nextTopic,
+  openSessionOf,
+  problemsOf,
+  saveSessions,
+  stepsFor,
+  summarize,
+  type Group,
+  type LiteSession,
+  type ProblemId,
+} from './model'
+
+const inr = (n: number) => '₹' + new Intl.NumberFormat('en-IN').format(n)
+const STATUS_DOT = { followUp: 'bg-clay', needsPractice: 'bg-marigold', doingWell: 'bg-leaf' } as const
+
+/** Sessions kept on this phone (localStorage via the app's store). */
+function useSessions() {
+  const { store } = useApp()
+  const [sessions, setSessions] = useState<LiteSession[]>(() => loadSessions(store))
+  const save = (next: LiteSession[]) => {
+    saveSessions(store, next)
+    setSessions(next)
+  }
+  return { sessions, save, reload: () => setSessions(loadSessions(store)) }
+}
+
+function useT() {
+  const { t } = useApp()
+  return (k: string, v?: Record<string, string | number>) => t(k as StringKey, v)
+}
+
+function SectionTitle({ children }: { children: ReactNode }) {
+  return <h2 className="mb-2 mt-5 text-base font-bold text-muted">{children}</h2>
+}
+
+// ── Home: groups ─────────────────────────────────────────────────────
+
+export function LiteHome() {
+  const t = useT()
+  const { lang, resetDemo } = useApp()
+  const { sessions, reload } = useSessions()
+  const [confirm, setConfirm] = useState(false)
+  return (
+    <ScreenShell nav>
+      <div data-testid="lite-home">
+        <h1 className="text-[26px] font-bold leading-tight">{t('lite.homeTitle')}</h1>
+        <p className="mt-1 text-lg text-muted">{t('lite.homeSub')}</p>
+        <div className="mt-4 space-y-4">
+          {GROUPS.map((g) => (
+            <GroupCard key={g.id} g={g} sessions={sessions} />
+          ))}
+        </div>
+        <p className="mt-6 text-sm text-muted">🔒 {t('lite.demoNote')}</p>
+        {confirm ? (
+          <div className="mt-2 rounded-2xl bg-white p-3 ring-1 ring-line" role="alertdialog" aria-label={t('lite.resetConfirm')}>
+            <p className="text-base font-semibold">{t('lite.resetConfirm')}</p>
+            <div className="mt-2 flex gap-2">
+              <button
+                data-testid="lite-reset-yes"
+                onClick={() => {
+                  resetDemo()
+                  reload()
+                  setConfirm(false)
+                }}
+                className="min-h-[48px] flex-1 rounded-full bg-clay px-4 font-bold text-white"
+              >
+                {t('lite.resetYes')}
+              </button>
+              <button onClick={() => setConfirm(false)} className="min-h-[48px] flex-1 rounded-full bg-line px-4 font-bold">
+                {t('lite.cancel')}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button data-testid="lite-reset" onClick={() => setConfirm(true)} className="mt-1 min-h-[44px] text-sm font-semibold text-brand underline" lang={lang}>
+            {t('lite.reset')}
+          </button>
+        )}
+      </div>
+    </ScreenShell>
+  )
+}
+
+function GroupCard({ g, sessions }: { g: Group; sessions: LiteSession[] }) {
+  const t = useT()
+  const { lang, learners, coachSummaryOf } = useApp()
+  const navigate = useNavigate()
+  const open = openSessionOf(sessions, g.id, 'group')
+  const last = sessions.filter((s) => s.groupId === g.id && s.mode === 'group' && s.completedAt).at(-1)
+  const words = BUSINESS_WORDS[lang][g.business]
+  const didis = g.learnerIds.map((id) => learners.find((l) => l.learnerId === id)).filter((x): x is LearnerProfile => !!x)
+  return (
+    <div className="rounded-2xl bg-white p-4 ring-1 ring-line" data-testid={`group-${g.id}`}>
+      <div className="flex items-start gap-3">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-soft text-2xl" aria-hidden>
+          {words.emoji}
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-lg font-bold leading-snug">{t(`lite.group.${g.id}`)}</h2>
+          <p className="text-base text-muted">
+            {t('lite.didis', { n: didis.length })} · {words.stall}
+          </p>
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {didis.map((p) => {
+          const s = coachSummaryOf(p.learnerId)
+          return (
+            <Link
+              key={p.learnerId}
+              to={`/didi/${p.learnerId}`}
+              data-testid={`didi-chip-${p.learnerId}`}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-paper px-3 text-base font-semibold ring-1 ring-line"
+            >
+              <span className={`h-2.5 w-2.5 rounded-full ${s ? STATUS_DOT[s.status] : 'bg-line'}`} aria-hidden />
+              {p.alias[lang]}
+              {s && <span className="sr-only"> · {t(`lite.status.${s.status}`)}</span>}
+            </Link>
+          )
+        })}
+      </div>
+      <p className="mt-3 text-base">{last ? t('lite.lastSession', { topic: t(`lite.topic.${last.topic}`), date: new Date(last.completedAt!).toLocaleDateString(lang === 'en' ? 'en-IN' : `${lang}-IN`, { day: 'numeric', month: 'short' }) }) : t('lite.noSessionYet')}</p>
+      <p className="text-base font-semibold">{t('lite.nextTopic', { topic: t(`lite.topic.${open?.topic ?? nextTopic(sessions, g.id)}`) })}</p>
+      <button
+        data-testid={`start-${g.id}`}
+        onClick={() => navigate(`/session/${g.id}`)}
+        className="mt-3 flex min-h-[56px] w-full items-center justify-center rounded-full bg-brand px-5 text-lg font-bold text-white active:bg-brand-dark"
+      >
+        {open ? t('lite.continueGroup') : t('lite.startGroup')}
+      </button>
+    </div>
+  )
+}
+
+// ── A Didi's page ────────────────────────────────────────────────────
+
+export function DidiScreen() {
+  const t = useT()
+  const { id = '' } = useParams()
+  const { lang, learners, coachSummaryOf, progressOf } = useApp()
+  const navigate = useNavigate()
+  const { sessions } = useSessions()
+  const p = learners.find((l) => l.learnerId === id)
+  const g = groupOf(id)
+  if (!p || !g) return <ScreenShell back="/home">{null}</ScreenShell>
+  const s = coachSummaryOf(id)!
+  const v = progressOf(id)!
+  const problems = problemsOf(sessions, id)
+  const ch = s.challenge.last
+  const open = openSessionOf(sessions, g.id, 'one', id)
+  return (
+    <ScreenShell back="/home" title={p.alias[lang]}>
+      <div data-testid="didi-screen" data-learner={id}>
+        <div className="flex items-center gap-2">
+          <span className={`h-3 w-3 rounded-full ${STATUS_DOT[s.status]}`} aria-hidden />
+          <span className="text-lg font-bold" data-testid="didi-status">
+            {t(`lite.status.${s.status}`)}
+          </span>
+        </div>
+        <p className="mt-1 text-base text-muted">
+          {t('lite.didi.group')}: {t(`lite.group.${g.id}`)} · {BUSINESS_WORDS[lang][p.business].stall}
+        </p>
+
+        <SectionTitle>{t('lite.didi.topics')}</SectionTitle>
+        <ul className="divide-y divide-line rounded-2xl bg-white ring-1 ring-line">
+          {TOPIC_ORDER.map((c) => (
+            <li key={c} className="flex items-center justify-between gap-2 px-4 py-2.5">
+              <span className="text-base">{t(`lite.topic.${c}`)}</span>
+              <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-sm font-semibold ${v.concepts[c].needsPractice ? 'bg-marigold-soft text-[#7A4A0E]' : 'bg-paper text-muted'}`}>
+                {t(`lite.topicLevel.${v.concepts[c].level}`)}
+              </span>
+            </li>
+          ))}
+        </ul>
+
+        <SectionTitle>{t('lite.didi.problems')}</SectionTitle>
+        {problems.length ? (
+          <ul className="space-y-1.5" data-testid="didi-problems">
+            {problems.map((x, i) => (
+              <li key={i} className="rounded-xl bg-white px-3 py-2 text-base ring-1 ring-line">
+                {x.problemId ? `${PROBLEMS_BY_ID[x.problemId].emoji} ${t(`lite.p.${x.problemId}`)}` : `❓ ${t('lite.pb.other')}`}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-base text-muted">{t('lite.didi.noProblems')}</p>
+        )}
+
+        <SectionTitle>{t('lite.didi.challenge')}</SectionTitle>
+        {ch ? (
+          <div className="rounded-2xl bg-white p-3 ring-1 ring-line">
+            <p className="text-base leading-relaxed" lang={lang}>
+              {challengeWording(ch.challengeId, lang, p.business)}
+            </p>
+            <p className="mt-1 text-sm font-semibold text-muted">{ch.status === 'assigned' ? '⏳' : ch.status === 'done' ? `✅ ${t('lite.ci.done')}` : ch.status === 'partly' ? `🌗 ${t('lite.ci.partly')}` : `⏳ ${t('lite.ci.notYet')}`}</p>
+          </div>
+        ) : (
+          <p className="text-base text-muted">{t('lite.didi.noChallenge')}</p>
+        )}
+
+        <button
+          data-testid="didi-one"
+          onClick={() => navigate(`/session/${g.id}/one/${id}`)}
+          className="mt-6 flex min-h-[56px] w-full items-center justify-center rounded-full bg-brand px-5 text-lg font-bold text-white"
+        >
+          {open ? t('lite.didi.continueOne') : t('lite.didi.one')}
+        </button>
+      </div>
+    </ScreenShell>
+  )
+}
+
+// ── Tools ────────────────────────────────────────────────────────────
+
+export function ToolsScreen() {
+  const t = useT()
+  const navigate = useNavigate()
+  return (
+    <ScreenShell nav title={t('lite.tools.title')}>
+      <div data-testid="lite-tools" className="space-y-3">
+        <p className="text-lg text-muted">{t('lite.tools.sub')}</p>
+        <PictureCard emoji="💰" title={t('bh.tool.price')} sub={t('bh.tool.price.sub')} onClick={() => navigate('/helper/price')} testid="tool-price" />
+        <PictureCard emoji="🧮" title={t('bh.tool.money')} sub={t('bh.tool.money.sub')} onClick={() => navigate('/helper/money')} testid="tool-money" />
+        <PictureCard emoji="📖" title={t('lite.tools.lesson')} onClick={() => navigate('/lessons/m1')} testid="tool-lesson" />
+        <p className="pt-2 text-sm text-muted">🔒 {t('bh.privacy')}</p>
+      </div>
+    </ScreenShell>
+  )
+}
+
+// ── The guided session ───────────────────────────────────────────────
+
+export function SessionScreen() {
+  const t = useT()
+  const { groupId = '', learnerId } = useParams()
+  const { lang, learners, now } = useApp()
+  const navigate = useNavigate()
+  const { sessions, save } = useSessions()
+  const group = GROUPS.find((g) => g.id === groupId)
+  const mode: 'group' | 'one' = learnerId ? 'one' : 'group'
+  const created = useRef(false)
+  const session = group ? openSessionOf(sessions, group.id, mode, learnerId) : undefined
+  const [finishedId, setFinishedId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!group || session || created.current || finishedId) return
+    created.current = true
+    save([...sessions, newSession({ sessions, group, mode, learnerId, now: now() })])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [group, session, finishedId])
+
+  const finished = sessions.find((s) => s.id === finishedId)
+  const s = session ?? finished
+  if (!group || !s) return <ScreenShell back="/home">{null}</ScreenShell>
+
+  const update = (patch: Partial<LiteSession>) => save(sessions.map((x) => (x.id === s.id ? { ...x, ...patch } : x)))
+  const steps = stepsFor(s.mode)
+  const idx = steps.indexOf(s.step)
+  const didi = (id: string) => learners.find((l) => l.learnerId === id)
+  const title = s.mode === 'one' ? t('lite.sessionOne', { name: didi(s.attendees[0])?.alias[lang] ?? '' }) : t(`lite.group.${group.id}`)
+  const canNext = !(s.step === 'attendance' && s.attendees.length === 0)
+
+  const footer =
+    s.step === 'summary' ? (
+      finished ? (
+        <button data-testid="session-home" onClick={() => navigate('/home')} className="min-h-[56px] w-full rounded-full bg-brand px-5 text-lg font-bold text-white">
+          {t('lite.sum.home')}
+        </button>
+      ) : (
+        <div className="flex gap-2">
+          <button data-testid="session-back" onClick={() => update({ step: steps[idx - 1] })} className="min-h-[56px] rounded-full bg-white px-5 text-base font-bold text-brand ring-1 ring-brand/40">
+            {t('lite.back')}
+          </button>
+          <button
+            data-testid="session-finish"
+            onClick={() => {
+              update({ completedAt: now() })
+              setFinishedId(s.id)
+            }}
+            className="min-h-[56px] flex-1 rounded-full bg-leaf px-5 text-lg font-bold text-white"
+          >
+            ✓ {t('lite.finish')}
+          </button>
+        </div>
+      )
+    ) : (
+      <div className="flex gap-2">
+        <button
+          data-testid="session-back"
+          disabled={idx === 0}
+          onClick={() => update({ step: steps[idx - 1] })}
+          className="min-h-[56px] rounded-full bg-white px-5 text-base font-bold text-brand ring-1 ring-brand/40 disabled:opacity-40"
+        >
+          {t('lite.back')}
+        </button>
+        <button
+          data-testid="session-next"
+          disabled={!canNext}
+          onClick={() => update({ step: steps[idx + 1] })}
+          className="min-h-[56px] flex-1 rounded-full bg-brand px-5 text-lg font-bold text-white active:bg-brand-dark disabled:bg-disabled disabled:text-disabled-ink"
+        >
+          {t('lite.next')} · {t(`lite.step.${steps[idx + 1]}`)}
+        </button>
+      </div>
+    )
+
+  return (
+    <ScreenShell back="/home" title={title} step={{ n: idx + 1, total: steps.length, label: `${t(`lite.step.${s.step}`)} · ${t('lite.stepOf', { n: idx + 1, m: steps.length, min: STEP_MINUTES[s.step] })}` }} footer={footer}>
+      <div data-testid="lite-session" data-step={s.step} data-session={s.id} data-mode={s.mode}>
+        {s.step === 'attendance' && <Attendance group={group} s={s} update={update} />}
+        {s.step === 'checkin' && <CheckinStep s={s} />}
+        {s.step === 'listen' && <ListenStep group={group} s={s} update={update} />}
+        {s.step === 'practise' && <PractiseStep group={group} s={s} update={update} />}
+        {s.step === 'problem' && <ProblemStep s={s} update={update} />}
+        {s.step === 'challenge' && <ChallengeStep group={group} s={s} update={update} />}
+        {s.step === 'ask' && <AskPanel attendees={s.attendees} sessionId={s.id} business={group.business} />}
+        {s.step === 'summary' && <SummaryStep s={s} done={!!finished} />}
+      </div>
+    </ScreenShell>
+  )
+}
+
+type StepProps = { s: LiteSession; update: (p: Partial<LiteSession>) => void }
+
+function DidiToggle({ id, on, onClick, testid }: { id: string; on: boolean; onClick: () => void; testid: string }) {
+  const { lang, learners } = useApp()
+  const p = learners.find((l) => l.learnerId === id)
+  return (
+    <button
+      data-testid={testid}
+      aria-pressed={on}
+      onClick={onClick}
+      className={`flex min-h-[48px] items-center gap-2 rounded-full px-4 text-base font-bold ${on ? 'bg-brand text-white' : 'bg-white text-ink ring-1 ring-line'}`}
+    >
+      {on && <Check size={18} aria-hidden />}
+      {p?.alias[lang] ?? id}
+    </button>
+  )
+}
+
+function Attendance({ group, s, update }: StepProps & { group: Group }) {
+  const t = useT()
+  const toggle = (id: string) => update({ attendees: s.attendees.includes(id) ? s.attendees.filter((x) => x !== id) : [...s.attendees, id] })
+  return (
+    <div data-testid="step-attendance">
+      <p className="text-xl font-semibold leading-snug">{t('lite.att.q')}</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {group.learnerIds.map((id) => (
+          <DidiToggle key={id} id={id} on={s.attendees.includes(id)} onClick={() => toggle(id)} testid={`att-${id}`} />
+        ))}
+      </div>
+      <p className="mt-4 text-base font-semibold" data-testid="att-count">
+        {s.attendees.length ? t('lite.att.count', { n: s.attendees.length }) : t('lite.att.none')}
+      </p>
+    </div>
+  )
+}
+
+function CheckinStep({ s }: { s: LiteSession }) {
+  const t = useT()
+  const { lang, learners, coachSummaryOf, coachCheckIn } = useApp()
+  // Who has an activity waiting to be checked: fixed when the step opens, so rows stay put after saving.
+  const [due] = useState(() =>
+    s.attendees
+      .map((id) => ({ id, last: coachSummaryOf(id)?.challenge.last ?? null }))
+      .filter((x) => x.last && x.last.status === 'assigned')
+      .map((x) => ({ id: x.id, recordId: x.last!.recordId, challengeId: x.last!.challengeId })),
+  )
+  const [saved, setSaved] = useState<Record<string, string>>({})
+  if (!due.length) return <p className="text-xl font-semibold leading-snug" data-testid="ci-none">{t('lite.ci.none')}</p>
+  return (
+    <div data-testid="step-checkin" className="space-y-3">
+      <p className="text-xl font-semibold leading-snug">{t('lite.ci.q')}</p>
+      {due.map(({ id, recordId, challengeId }) => {
+        const p = learners.find((l) => l.learnerId === id)!
+        return (
+          <div key={id} className="rounded-2xl bg-white p-3 ring-1 ring-line" data-testid={`ci-${id}`}>
+            <p className="text-lg font-bold">{p.alias[lang]}</p>
+            <p className="mt-1 text-base leading-relaxed text-muted" lang={lang}>
+              {challengeWording(challengeId, lang, p.business)}
+            </p>
+            {saved[id] ? (
+              <p className="mt-2 text-base font-bold text-leaf" data-testid={`ci-saved-${id}`}>
+                ✓ {t('lite.ci.saved')} · {t(`lite.ci.${saved[id]}`)}
+              </p>
+            ) : (
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {(['done', 'partly', 'notYet'] as const).map((x) => (
+                  <button
+                    key={x}
+                    data-testid={`ci-${id}-${x}`}
+                    onClick={() => {
+                      coachCheckIn(id, recordId, x, [])
+                      setSaved({ ...saved, [id]: x })
+                    }}
+                    className="min-h-[56px] rounded-2xl bg-paper px-2 text-base font-bold ring-1 ring-line"
+                  >
+                    {x === 'done' ? '✅' : x === 'partly' ? '🌗' : '⏳'} {t(`lite.ci.${x}`)}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function TopicPicker({ s, update }: StepProps) {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  return (
+    <div>
+      <div className="text-sm font-bold text-muted">{t('lite.topicThisWeek')}</div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[26px] font-bold leading-tight" data-testid="session-topic" data-topic={s.topic}>
+          {t(`lite.topic.${s.topic}`)}
+        </h2>
+        <button data-testid="topic-change" onClick={() => setOpen(!open)} className="min-h-[44px] rounded-full px-3 text-sm font-bold text-brand ring-1 ring-brand/40">
+          {t('lite.changeTopic')}
+        </button>
+      </div>
+      {open && (
+        <div className="mt-2 flex flex-wrap gap-2" data-testid="topic-list">
+          {TOPIC_ORDER.map((c) => (
+            <button
+              key={c}
+              data-testid={`topic-${c}`}
+              aria-pressed={c === s.topic}
+              onClick={() => {
+                update({ topic: c })
+                setOpen(false)
+              }}
+              className={`min-h-[44px] rounded-full px-3 text-sm font-semibold ${c === s.topic ? 'bg-brand text-white' : 'bg-white ring-1 ring-line'}`}
+            >
+              {t(`lite.topic.${c}`)}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ListenStep({ group, s, update }: StepProps & { group: Group }) {
+  const t = useT()
+  const { lang, progressOf } = useApp()
+  const navigate = useNavigate()
+  const [show, setShow] = useState(false)
+  const trouble = s.attendees.filter((id) => progressOf(id)?.concepts[s.topic].needsPractice).length
+  const learn = playLine(lang, s.topic, 'foundational', 'learn', { name: '', business: group.business })
+  const tip = playLine(lang, s.topic, 'foundational', 'activity', { name: t('lite.pr.whole'), business: group.business })
+  const picture = s.topic === 'revenue_vs_profit' || s.topic === 'business_expenses'
+  const a = exampleAmounts(group.business)
+  const hasLesson = !!LESSONS[s.topic]
+  return (
+    <div data-testid="step-listen" className="space-y-4">
+      <TopicPicker s={s} update={update} />
+      {trouble > 0 && (
+        <p className="rounded-xl bg-marigold-soft px-3 py-2 text-base font-semibold text-[#7A4A0E]" data-testid="had-trouble">
+          {t('lite.hadTrouble', { n: trouble })}
+        </p>
+      )}
+      <div className="rounded-2xl bg-white p-4 ring-1 ring-line">
+        <p className="text-xl font-semibold leading-relaxed" lang={lang} data-testid="listen-text">
+          {learn}
+        </p>
+        <SpeakControls className="mt-3" text={learn} lang={lang} label={t('lite.listen.play')} />
+      </div>
+      {picture && (
+        <div className="rounded-2xl bg-white p-4 ring-1 ring-line" data-testid="listen-picture">
+          <p className="mb-2 text-base font-bold">{t('lite.listen.picture')}</p>
+          <div className="flex flex-wrap items-center gap-2" aria-hidden>
+            <Amount emoji="🧺" value={inr(a.sales)} label={t('lite.sales')} />
+            <span className="text-2xl font-bold text-muted">−</span>
+            <Amount emoji="📦" value={inr(a.cost)} label={t('lite.cost')} />
+            <span className="text-2xl font-bold text-muted">=</span>
+            <Amount emoji="💰" value={show ? inr(a.left) : '?'} label={t('lite.left')} hi={show} />
+          </div>
+          <button data-testid="listen-reveal" onClick={() => setShow(!show)} className="mt-3 min-h-[44px] rounded-full px-4 text-sm font-bold text-brand ring-1 ring-brand/40">
+            {show ? t('lite.hide') : t('lite.show')}
+          </button>
+        </div>
+      )}
+      <div className="rounded-2xl bg-brand-soft p-3">
+        <div className="text-sm font-bold">👩‍🏫 {t('lite.listen.tip')}</div>
+        <p className="mt-1 text-base leading-relaxed">{tip}</p>
+      </div>
+      {hasLesson && (
+        <button data-testid="listen-full-lesson" onClick={() => navigate(`/lessons/${moduleOfLesson(s.topic)}`)} className="flex min-h-[48px] items-center gap-1 text-base font-bold text-brand">
+          📖 {t('lite.listen.fullLesson')} <ChevronRight size={18} aria-hidden />
+        </button>
+      )}
+    </div>
+  )
+}
+
+function Amount({ emoji, value, label, hi }: { emoji: string; value: string; label: string; hi?: boolean }) {
+  return (
+    <span className={`flex flex-col items-center rounded-2xl px-3 py-2 ring-1 ${hi ? 'bg-leaf-soft ring-leaf' : 'bg-paper ring-line'}`}>
+      <span className="text-2xl">{emoji}</span>
+      <span className="text-lg font-bold">{value}</span>
+      <span className="text-xs font-semibold text-muted">{label}</span>
+    </span>
+  )
+}
+
+/** Two questions per topic: the basic one, then the applied one (when the two differ). */
+export function questionsFor(topic: Concept, group: Group, lang: Parameters<typeof practiceFor>[3]): SessionPractice[] {
+  const a = practiceFor(topic, 'foundational', group.business, lang)
+  const b = practiceFor(topic, 'intermediate', group.business, lang)
+  return a.question === b.question ? [a] : [a, b]
+}
+
+function PractiseStep({ group, s, update }: StepProps & { group: Group }) {
+  const t = useT()
+  const { lang, learners, recordGroupAnswer, now } = useApp()
+  const qs = useMemo(() => questionsFor(s.topic, group, lang), [s.topic, group, lang])
+  const [qi, setQi] = useState(0)
+  const [who, setWho] = useState<string | null>(s.mode === 'one' ? s.attendees[0] : null)
+  const [picked, setPicked] = useState<string | null>(null)
+  const q = qs[Math.min(qi, qs.length - 1)]
+  const opt = q.options.find((o) => o.id === picked)
+  const name = (id: string | null) => (id ? (learners.find((l) => l.learnerId === id)?.alias[lang] ?? id) : t('lite.pr.whole'))
+  const answer = (o: (typeof q.options)[number]) => {
+    setPicked(o.id)
+    if (who) recordGroupAnswer(who, { concept: q.concept, itemKey: `lite:${s.id}:${q.question}`, outcome: o.outcome, ...(o.misconception ? { misconception: o.misconception } : {}) })
+    update({ answers: [...s.answers, { learnerId: who, question: q.question, outcome: o.outcome, at: now() }] })
+  }
+  return (
+    <div data-testid="step-practise" data-question={q.question} className="space-y-4">
+      <div className="text-sm font-bold text-muted">
+        {t(`lite.topic.${s.topic}`)} · {t('lite.pr.q', { n: qi + 1, m: qs.length })}
+      </div>
+      {s.mode === 'group' && (
+        <div>
+          <div className="mb-1.5 text-base font-bold">{t('lite.pr.who')}</div>
+          <div className="flex flex-wrap gap-2">
+            <DidiToggleRaw on={who === null} onClick={() => setWho(null)} testid="who-group" label={t('lite.pr.whole')} />
+            {s.attendees.map((id) => (
+              <DidiToggle key={id} id={id} on={who === id} onClick={() => setWho(id)} testid={`who-${id}`} />
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="rounded-2xl bg-white p-4 ring-1 ring-line">
+        <p className="text-xl font-semibold leading-relaxed" lang={lang} data-testid="practise-text">
+          {q.text}
+        </p>
+        <SpeakControls className="mt-3" text={`${q.text} ${q.options.map((o) => o.label).join(', ')}`} lang={lang} />
+      </div>
+      <div className="grid gap-2">
+        {q.options.map((o) => (
+          <button
+            key={o.id}
+            data-testid={`opt-${o.id}`}
+            data-outcome={o.outcome}
+            disabled={!!picked}
+            onClick={() => answer(o)}
+            lang={lang}
+            className={`min-h-[64px] rounded-2xl px-4 text-left text-xl font-bold ring-2 ${picked === o.id ? (o.outcome === 'correct' ? 'bg-leaf-soft ring-leaf' : 'bg-clay-soft ring-clay') : 'bg-white ring-line'}`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      {opt && (
+        <div className={`rounded-2xl p-3 ${opt.outcome === 'correct' ? 'bg-leaf-soft' : 'bg-clay-soft'}`} data-testid="practise-feedback" data-outcome={opt.outcome}>
+          <p className="text-lg font-bold">{opt.outcome === 'correct' ? `🎉 ${t('lite.pr.right')}` : `💡 ${t('lite.pr.notRight')}`}</p>
+          <p className="mt-1 text-base leading-relaxed" lang={lang}>
+            {q.feedback[opt.id]}
+          </p>
+          <SpeakControls className="mt-2" text={q.feedback[opt.id]} lang={lang} compact />
+          <p className="mt-2 text-sm font-semibold text-muted" data-testid="practise-saved">
+            {who ? t('lite.pr.saved', { name: name(who) }) : t('lite.pr.savedGroup')}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {opt.outcome !== 'correct' && (
+              <button data-testid="practise-retry" onClick={() => setPicked(null)} className="min-h-[48px] rounded-full bg-white px-4 text-base font-bold text-brand ring-1 ring-brand/40">
+                🔁 {t('lite.pr.tryAgain')}
+              </button>
+            )}
+            {s.mode === 'group' && (
+              <button data-testid="practise-another" onClick={() => setPicked(null)} className="min-h-[48px] rounded-full bg-white px-4 text-base font-bold text-brand ring-1 ring-brand/40">
+                🙋 {t('lite.pr.anotherDidi')}
+              </button>
+            )}
+            {qi < qs.length - 1 && (
+              <button
+                data-testid="practise-nextq"
+                onClick={() => {
+                  setQi(qi + 1)
+                  setPicked(null)
+                }}
+                className="min-h-[48px] rounded-full bg-brand px-4 text-base font-bold text-white"
+              >
+                {t('lite.pr.q', { n: qi + 2, m: qs.length })} →
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function DidiToggleRaw({ on, onClick, testid, label }: { on: boolean; onClick: () => void; testid: string; label: string }) {
+  return (
+    <button
+      data-testid={testid}
+      aria-pressed={on}
+      onClick={onClick}
+      className={`flex min-h-[48px] items-center gap-2 rounded-full px-4 text-base font-bold ${on ? 'bg-brand text-white' : 'bg-white text-ink ring-1 ring-line'}`}
+    >
+      {on && <Check size={18} aria-hidden />}
+      {label}
+    </button>
+  )
+}
+
+function ProblemStep({ s, update }: StepProps) {
+  const t = useT()
+  const { lang, now } = useApp()
+  const navigate = useNavigate()
+  const [heard, setHeard] = useState<string | null>(null)
+  const [candidates, setCandidates] = useState<ProblemId[] | null>(null)
+  const [who, setWho] = useState<string | null>(s.mode === 'one' ? s.attendees[0] : null)
+  const [chosen, setChosen] = useState<ProblemId | 'other' | null>(null)
+  const reset = () => {
+    setHeard(null)
+    setCandidates(null)
+    setChosen(null)
+    setWho(s.mode === 'one' ? s.attendees[0] : null)
+  }
+  const choose = (id: ProblemId | 'other', source: 'voice' | 'tap') => {
+    setChosen(id)
+    update({ problems: [...s.problems, { learnerId: who, problemId: id === 'other' ? null : id, source, at: now() }] })
+  }
+  const problemLabel = (id: ProblemId) => `${PROBLEMS_BY_ID[id].emoji} ${t(`lite.p.${id}`)}`
+
+  if (chosen) {
+    const p = chosen === 'other' ? null : PROBLEMS_BY_ID[chosen]
+    return (
+      <div data-testid="step-problem" data-chosen={chosen} className="space-y-4">
+        {p ? (
+          <div className="rounded-2xl bg-white p-4 ring-1 ring-line" data-testid="problem-actions">
+            <h2 className="text-xl font-bold leading-snug">{problemLabel(p.id)}</h2>
+            <div className="mt-3 text-base font-bold">{t('lite.pb.try')}</div>
+            <ul className="mt-1 space-y-2">
+              {(['a1', 'a2'] as const).map((k) => {
+                const line = t(`lite.p.${p.id}.${k}`)
+                return (
+                  <li key={k} className="rounded-xl bg-paper p-3">
+                    <p className="text-lg leading-relaxed" lang={lang}>
+                      {line}
+                    </p>
+                    <SpeakControls className="mt-1" text={line} lang={lang} compact />
+                  </li>
+                )
+              })}
+            </ul>
+            <p className="mt-2 rounded-lg bg-marigold-soft px-2 py-1 text-sm font-semibold text-[#7A4A0E]" data-testid="problem-draft">
+              ✍️ {t('lite.pb.draft')}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {LESSONS[p.topic] && (
+                <button onClick={() => navigate(`/lessons/${moduleOfLesson(p.topic)}`)} className="min-h-[48px] rounded-full bg-white px-4 text-base font-bold text-brand ring-1 ring-brand/40" data-testid="problem-lesson">
+                  📖 {t('lite.pb.learn', { topic: t(`lite.topic.${p.topic}`) })}
+                </button>
+              )}
+              {!LESSONS[p.topic] && <span className="text-sm font-semibold text-muted">📖 {t('lite.pb.learn', { topic: t(`lite.topic.${p.topic}`) })}</span>}
+              {p.tool && (
+                <button onClick={() => navigate(p.tool!)} className="min-h-[48px] rounded-full bg-white px-4 text-base font-bold text-brand ring-1 ring-brand/40" data-testid="problem-tool">
+                  🧮 {t('lite.pb.tool')}
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <p className="rounded-2xl bg-white p-4 text-base ring-1 ring-line" data-testid="problem-other">
+            ❓ {t('lite.pb.otherNote')}
+          </p>
+        )}
+        <p className="text-sm text-muted">🔒 {t('lite.pb.privacy')}</p>
+        {s.mode === 'group' && (
+          <button data-testid="problem-add" onClick={reset} className="min-h-[52px] rounded-full bg-white px-5 text-base font-bold text-brand ring-1 ring-brand/40">
+            ➕ {t('lite.pb.add')}
+          </button>
+        )}
+        <p className="text-sm font-semibold text-muted" data-testid="problem-count">
+          {t('lite.pb.raised', { n: s.problems.length })}
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div data-testid="step-problem" className="space-y-4">
+      <div>
+        <p className="text-xl font-semibold leading-snug">{t('lite.pb.q')}</p>
+        <p className="mt-1 text-base text-muted">{t('lite.pb.sub')}</p>
+      </div>
+      {s.mode === 'group' && (
+        <div>
+          <div className="mb-1.5 text-base font-bold">{t('lite.pb.who')}</div>
+          <div className="flex flex-wrap gap-2">
+            {s.attendees.map((id) => (
+              <DidiToggle key={id} id={id} on={who === id} onClick={() => setWho(who === id ? null : id)} testid={`pb-who-${id}`} />
+            ))}
+          </div>
+        </div>
+      )}
+      <BigMic
+        testid="lite-mic"
+        size="md"
+        label={t('lite.pb.speak')}
+        onText={(x) => {
+          setHeard(x)
+          setCandidates(matchProblem(x, lang))
+        }}
+      />
+      {heard !== null && candidates && (
+        <div className="rounded-2xl bg-white p-4 ring-1 ring-line" data-testid="problem-match" data-candidates={candidates.join(',')}>
+          <p className="text-base text-muted" data-testid="problem-heard">
+            {t('lite.pb.heard', { x: heard })}
+          </p>
+          {candidates.length === 1 ? (
+            <>
+              <p className="mt-2 text-base font-bold">{t('lite.pb.soundsLike')}</p>
+              <p className="mt-1 text-xl font-bold">{problemLabel(candidates[0])}</p>
+              <button data-testid="problem-confirm" onClick={() => choose(candidates[0], 'voice')} className="mt-3 min-h-[56px] w-full rounded-full bg-brand px-5 text-lg font-bold text-white">
+                ✓ {t('lite.pb.confirm')}
+              </button>
+            </>
+          ) : candidates.length > 1 ? (
+            <>
+              <p className="mt-2 text-base font-bold">{t('lite.pb.pickOne')}</p>
+              <div className="mt-2 grid gap-2">
+                {candidates.map((id) => (
+                  <button key={id} data-testid={`problem-cand-${id}`} onClick={() => choose(id, 'voice')} className="min-h-[56px] rounded-2xl bg-brand-soft px-4 text-left text-lg font-bold">
+                    {problemLabel(id)}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="mt-2 text-base font-semibold" data-testid="problem-nomatch">
+              {t('lite.pb.noMatch')}
+            </p>
+          )}
+        </div>
+      )}
+      <div>
+        <div className="mb-1.5 text-base font-bold">{t('lite.pb.orTap')}</div>
+        <div className="grid gap-2">
+          {PROBLEM_TYPES.map((p) => (
+            <button key={p.id} data-testid={`problem-tap-${p.id}`} onClick={() => choose(p.id, 'tap')} className="min-h-[56px] rounded-2xl bg-white px-4 text-left text-base font-bold ring-1 ring-line">
+              {problemLabel(p.id)}
+            </button>
+          ))}
+          <button data-testid="problem-tap-other" onClick={() => choose('other', 'tap')} className="min-h-[56px] rounded-2xl bg-white px-4 text-left text-base font-bold ring-1 ring-line">
+            ❓ {t('lite.pb.other')}
+          </button>
+        </div>
+      </div>
+      {s.problems.length > 0 && (
+        <p className="text-sm font-semibold text-muted" data-testid="problem-count">
+          {t('lite.pb.raised', { n: s.problems.length })}
+        </p>
+      )}
+      <p className="text-sm text-muted">🔒 {t('lite.pb.privacy')}</p>
+    </div>
+  )
+}
+
+function ChallengeStep({ group, s, update }: StepProps & { group: Group }) {
+  const t = useT()
+  const { lang, agreeChallenge } = useApp()
+  const c = mainChallengeFor(s.topic)
+  if (!c) return <p className="text-xl font-semibold" data-testid="ch-none">{t('lite.ch.none')}</p>
+  const text = challengeWording(c.id, lang, group.business)
+  return (
+    <div data-testid="step-challenge" className="space-y-4">
+      <p className="text-xl font-semibold leading-snug">{t('lite.ch.q')}</p>
+      <div className="rounded-2xl bg-white p-4 ring-1 ring-line">
+        <p className="text-xl leading-relaxed" lang={lang} data-testid="ch-text">
+          🚩 {text}
+        </p>
+        <SpeakControls className="mt-3" text={text} lang={lang} label={t('lite.listen.play')} />
+      </div>
+      {s.challengeId ? (
+        <p className="rounded-2xl bg-leaf-soft p-3 text-base font-bold" data-testid="ch-given">
+          ✓ {t('lite.ch.given', { n: s.attendees.length })}
+        </p>
+      ) : (
+        <button
+          data-testid="ch-give"
+          onClick={() => {
+            for (const id of s.attendees) agreeChallenge(id, c.id)
+            update({ challengeId: c.id })
+          }}
+          className="min-h-[56px] w-full rounded-full bg-brand px-5 text-lg font-bold text-white"
+        >
+          🚩 {t('lite.ch.give')}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function SummaryStep({ s, done }: { s: LiteSession; done: boolean }) {
+  const t = useT()
+  const { lang, learners } = useApp()
+  const sum = summarize(s)
+  const name = (id: string) => learners.find((l) => l.learnerId === id)?.alias[lang] ?? id
+  const row = 'flex items-center justify-between gap-2 px-4 py-2.5 text-base'
+  return (
+    <div data-testid="step-summary" className="space-y-4">
+      {done && (
+        <p className="rounded-2xl bg-leaf-soft p-3 text-lg font-bold" data-testid="summary-done">
+          ✅ {t('lite.sum.done')}
+        </p>
+      )}
+      <h2 className="text-[26px] font-bold leading-tight">{t('lite.sum.title')}</h2>
+      <p className="text-lg">
+        {t(`lite.topic.${s.topic}`)} · {t('lite.sum.present', { n: sum.present })}
+      </p>
+      <div>
+        <div className="mb-1 text-base font-bold">{t('lite.sum.practice')}</div>
+        <ul className="divide-y divide-line rounded-2xl bg-white ring-1 ring-line" data-testid="summary-practice">
+          {sum.perDidi.map((d) => (
+            <li key={d.learnerId} className={row}>
+              <span>{name(d.learnerId)}</span>
+              <span className="font-semibold">{d.answered ? t('lite.sum.correct', { c: d.correct, n: d.answered }) : t('lite.sum.noAnswers')}</span>
+            </li>
+          ))}
+          {sum.groupAnswers.answered > 0 && (
+            <li className={row}>
+              <span>{t('lite.sum.group')}</span>
+              <span className="font-semibold">{t('lite.sum.correct', { c: sum.groupAnswers.correct, n: sum.groupAnswers.answered })}</span>
+            </li>
+          )}
+        </ul>
+      </div>
+      <div>
+        <div className="mb-1 text-base font-bold">{t('lite.sum.problems')}</div>
+        {sum.problems.length ? (
+          <ul className="space-y-1.5" data-testid="summary-problems">
+            {sum.problems.map((p, i) => (
+              <li key={i} className="rounded-xl bg-white px-3 py-2 text-base ring-1 ring-line">
+                {p.problemId ? `${PROBLEMS_BY_ID[p.problemId].emoji} ${t(`lite.p.${p.problemId}`)}` : `❓ ${t('lite.pb.other')}`}
+                {p.learnerId && <span className="text-muted"> · {name(p.learnerId)}</span>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-base text-muted">{t('lite.sum.noProblems')}</p>
+        )}
+      </div>
+      <div>
+        <div className="mb-1 text-base font-bold">{t('lite.sum.challenge')}</div>
+        <p className="text-base" data-testid="summary-challenge">
+          {s.challengeId ? `🚩 ${t('lite.ch.given', { n: s.attendees.length })}` : t('lite.sum.noChallenge')}
+        </p>
+      </div>
+      <SummaryQuestions sessionId={s.id} />
+      <div className="rounded-2xl bg-brand-soft p-3" data-testid="summary-needhelp" data-ids={sum.needHelp.join(',')}>
+        <div className="text-base font-bold">👉 {t('lite.sum.needHelp')}</div>
+        <p className="mt-1 text-base">{sum.needHelp.length ? sum.needHelp.map(name).join(', ') : sum.perDidi.some((d) => d.answered) ? t('lite.sum.allGood') : t('lite.sum.noAnswers')}</p>
+      </div>
+    </div>
+  )
+}
+
+function SummaryQuestions({ sessionId }: { sessionId: string }) {
+  const t = useT()
+  const { lang, learners, store } = useApp()
+  const qs = loadQuestions(store).filter((q) => q.sessionId === sessionId)
+  return (
+    <div>
+      <div className="mb-1 text-base font-bold">{t('lite.sum.questions')}</div>
+      {qs.length ? (
+        <ul className="space-y-1.5" data-testid="summary-questions">
+          {qs.map((q) => (
+            <li key={q.id} className="rounded-xl bg-white px-3 py-2 text-base ring-1 ring-line">
+              {q.followUp ? '📌 ' : '💬 '}
+              {t(`ask.topic.${q.topic}`)}
+              {q.learnerId && <span className="text-muted"> · {learners.find((l) => l.learnerId === q.learnerId)?.alias[lang] ?? q.learnerId}</span>}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-base text-muted">{t('lite.sum.noQuestions')}</p>
+      )}
+    </div>
+  )
+}

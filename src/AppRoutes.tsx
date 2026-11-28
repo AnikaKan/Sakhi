@@ -1,0 +1,26 @@
+// Sakhi Lite routes. The coordinator's groups are the home screen; the learner self-study screens,
+// diagnostic, separate Coach View and presentation demo of v1 are not part of this MVP.
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { LessonRoute } from './learning/ui/LessonExperience'
+import { MoneyTool, PriceTool } from './helper/screens'
+import { DidiScreen, LiteHome, SessionScreen, ToolsScreen } from './lite/screens'
+import { AskScreen } from './ask/AskPanel'
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/" element={<Navigate to="/home" replace />} />
+      <Route path="/home" element={<LiteHome />} />
+      <Route path="/didi/:id" element={<DidiScreen />} />
+      <Route path="/session/:groupId" element={<SessionScreen />} />
+      <Route path="/session/:groupId/one/:learnerId" element={<SessionScreen />} />
+      <Route path="/ask" element={<AskScreen />} />
+      <Route path="/tools" element={<ToolsScreen />} />
+      <Route path="/helper" element={<Navigate to="/tools" replace />} />
+      <Route path="/helper/price" element={<PriceTool />} />
+      <Route path="/helper/money" element={<MoneyTool />} />
+      <Route path="/lessons/:id" element={<LessonRoute />} />
+      <Route path="*" element={<Navigate to="/home" replace />} />
+    </Routes>
+  )
+}
