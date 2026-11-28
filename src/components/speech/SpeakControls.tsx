@@ -81,7 +81,7 @@ function IconBtn({ children, label, onClick, active, testid }: { children: React
     <button
       data-testid={testid}
       onClick={onClick}
-      className={`inline-flex min-h-[48px] items-center gap-2 rounded-full px-4 text-base font-semibold ring-1 ${active ? 'bg-marigold text-white ring-marigold' : 'bg-white text-ink ring-line'}`}
+      className={`inline-flex min-h-[48px] items-center gap-2 rounded-full px-4 text-base font-semibold ring-1 ${active ? 'bg-marigold text-ink ring-marigold' : 'bg-white text-ink ring-line'}`}
     >
       {children}
       <span>{label}</span>

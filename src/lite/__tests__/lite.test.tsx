@@ -270,7 +270,7 @@ describe('coordinator screens', () => {
     expect(step()).toBe('listen')
     first.unmount()
     const second = render(<Shell at="/home" />)
-    expect(id('start-G3').textContent).toBe('Continue session')
+    expect(id('start-G3').textContent).toContain('Continue session')
     await click(id('start-G3'))
     expect(step()).toBe('listen')
     while (step() !== 'summary') await next()

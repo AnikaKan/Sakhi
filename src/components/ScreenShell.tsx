@@ -12,84 +12,100 @@ interface Props {
   nav?: boolean
   footer?: ReactNode
   step?: { n: number; total: number; label?: string }
+  /** Lists and dashboards use the full width on a tablet or computer; guided steps stay a readable column. */
+  wide?: boolean
   children: ReactNode
 }
 
-export function ScreenShell({ title, back, nav, footer, step, children }: Props) {
+const NAV = (t: (k: never) => string) => [
+  { to: '/home', emoji: '👥', label: t('nav.groups' as never), testid: 'nav-home' },
+  { to: '/ask', emoji: '💬', label: t('nav.ask' as never), testid: 'nav-ask' },
+  { to: '/tools', emoji: '🧮', label: t('nav.tools' as never), testid: 'nav-tools' },
+]
+
+export function ScreenShell({ title, back, nav, footer, step, wide, children }: Props) {
   const { t, offline: demoOffline, lang } = useApp()
   const online = useOnline()
   const offline = demoOffline || !online
   const navigate = useNavigate()
   const [sheet, setSheet] = useState(false)
+  const col = wide ? 'max-w-6xl' : 'max-w-2xl'
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-paper text-ink">
-      <header className="flex min-h-[60px] items-center gap-1 px-2 pt-1">
-        {back ? (
+    <div className="relative flex h-full flex-col overflow-hidden text-ink">
+      <div className="blockprint shrink-0" aria-hidden />
+      <header className="shrink-0 border-b border-line/70">
+        <div className="mx-auto flex min-h-[60px] w-full max-w-6xl items-center gap-2 px-2 py-1 md:px-6">
+          {back ? (
+            <button
+              onClick={() => (back === true ? navigate(-1) : navigate(back))}
+              className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-ink active:bg-line"
+              aria-label={t('back')}
+            >
+              <ChevronLeft size={28} aria-hidden />
+            </button>
+          ) : (
+            <HomeLogo />
+          )}
+          <h1 className={`line-clamp-2 min-w-0 flex-1 py-1 text-xl font-bold leading-tight ${title ? '' : 'text-brand'}`}>{title ?? t('appName')}</h1>
+          {nav && <TopTabs />}
           <button
-            onClick={() => (back === true ? navigate(-1) : navigate(back))}
-            className="grid h-12 w-12 place-items-center rounded-full text-ink active:bg-line"
-            aria-label={t('back')}
+            onClick={() => setSheet(true)}
+            className="flex min-h-[44px] shrink-0 items-center gap-1 rounded-full bg-white px-3 text-sm font-bold text-brand ring-2 ring-brand/30 active:bg-brand-soft"
+            aria-label={t('language')}
+            data-testid="lang-button"
           >
-            <ChevronLeft size={28} aria-hidden />
+            <Globe size={18} aria-hidden />
+            <span className="leading-normal">{LANGS.find((l) => l.code === lang)?.native}</span>
           </button>
-        ) : (
-          <HomeLogo />
-        )}
-        <h1 className="ml-1 line-clamp-2 min-w-0 flex-1 py-1 text-lg font-bold leading-tight">{title ?? t('appName')}</h1>
-        <button
-          onClick={() => setSheet(true)}
-          className="flex min-h-[44px] shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-sm font-bold text-brand ring-2 ring-brand/25 active:bg-brand-soft"
-          aria-label={t('language')}
-          data-testid="lang-button"
-        >
-          <Globe size={18} aria-hidden />
-          <span className="leading-normal">{LANGS.find((l) => l.code === lang)?.native}</span>
-        </button>
+        </div>
       </header>
 
       {step && (
-        <div className="px-5 pb-2">
-          <div className="mb-1 text-sm font-medium text-muted">{step.label ?? t('stepOf', { n: step.n, total: step.total })}</div>
+        <div className={`mx-auto w-full shrink-0 px-5 pb-2 pt-3 md:px-8 ${col}`}>
+          <div className="mb-1 text-sm font-semibold text-muted">{step.label ?? t('stepOf', { n: step.n, total: step.total })}</div>
           <StepDots n={step.n} total={step.total} />
         </div>
       )}
 
       {offline && (
-        <div className="mx-4 mb-2 flex items-center gap-2 rounded-xl bg-ink px-3 py-2 text-sm text-white">
-          <WifiOff size={16} aria-hidden /> <span className="leading-snug" data-testid="offline-banner">{t('offline')} {t('offline.voice')}</span>
+        <div className={`mx-auto mb-2 mt-2 w-full px-4 md:px-8 ${col}`}>
+          <div className="flex items-center gap-2 rounded-xl bg-ink px-3 py-2 text-sm text-white">
+            <WifiOff size={16} aria-hidden /> <span className="leading-snug" data-testid="offline-banner">{t('offline')} {t('offline.voice')}</span>
+          </div>
         </div>
       )}
 
-      <main className="flex-1 overflow-y-auto px-5 pb-6 pt-2">{children}</main>
+      <main className="flex-1 overflow-y-auto">
+        <div className={`mx-auto w-full px-5 pb-8 pt-3 md:px-8 md:pt-6 ${col}`}>{children}</div>
+      </main>
 
-      {footer && <div className="border-t border-line bg-paper px-5 pb-4 pt-3">{footer}</div>}
+      {footer && (
+        <div className="shrink-0 border-t border-line bg-paper/95">
+          <div className={`mx-auto w-full px-5 pb-4 pt-3 md:px-8 ${col}`}>{footer}</div>
+        </div>
+      )}
       {nav && <BottomNav />}
       {sheet && <LanguageSheet onClose={() => setSheet(false)} />}
     </div>
   )
 }
 
-/** Coordinator tabs: Groups · Ask · Tools (Sakhi Lite). */
+/** Coordinator tabs on a phone: Groups · Ask · Tools, at the bottom within thumb reach. */
 function BottomNav() {
   const { t } = useApp()
-  const items = [
-    { to: '/home', emoji: '👥', label: t('nav.groups'), testid: 'nav-home' },
-    { to: '/ask', emoji: '💬', label: t('nav.ask'), testid: 'nav-ask' },
-    { to: '/tools', emoji: '🧮', label: t('nav.tools'), testid: 'nav-tools' },
-  ]
   return (
-    <nav className="grid grid-cols-3 border-t-2 border-line bg-white" aria-label="Primary">
-      {items.map(({ to, emoji, label, testid }) => (
+    <nav className="grid shrink-0 grid-cols-3 border-t-2 border-line bg-white md:hidden" aria-label="Primary">
+      {NAV(t as never).map(({ to, emoji, label, testid }) => (
         <NavLink
           key={to}
           to={to}
           data-testid={testid}
-          className={({ isActive }) => `flex min-h-[64px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-center text-sm font-bold leading-tight ${isActive ? 'text-brand' : 'text-muted'}`}
+          className={({ isActive }) => `flex min-h-[64px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-center text-base font-bold leading-tight ${isActive ? 'text-brand' : 'text-muted'}`}
         >
           {({ isActive }) => (
             <>
-              <span className={`grid h-8 w-14 place-items-center rounded-full text-xl ${isActive ? 'bg-brand-soft' : ''}`} aria-hidden>
+              <span className={`grid h-8 w-14 place-items-center rounded-full text-xl ${isActive ? 'bg-marigold-soft ring-1 ring-marigold' : ''}`} aria-hidden>
                 {emoji}
               </span>
               <span>{label}</span>
@@ -101,7 +117,27 @@ function BottomNav() {
   )
 }
 
-/** App logo: goes to the groups (home). */
+/** The same tabs on a tablet or computer, in the header. */
+function TopTabs() {
+  const { t } = useApp()
+  return (
+    <nav className="hidden items-center gap-1 md:flex" aria-label="Primary (tablet and computer)">
+      {NAV(t as never).map(({ to, emoji, label, testid }) => (
+        <NavLink
+          key={to}
+          to={to}
+          data-testid={`${testid}-top`}
+          className={({ isActive }) => `flex min-h-[48px] items-center gap-2 rounded-full px-4 text-base font-bold ${isActive ? 'bg-brand text-white' : 'text-ink hover:bg-brand-soft'}`}
+        >
+          <span aria-hidden>{emoji}</span>
+          {label}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
+
+/** App mark: a round seal with ₹, like a stamp on a khata. Goes to the groups (home). */
 function HomeLogo() {
   const { t } = useApp()
   const navigate = useNavigate()
@@ -110,7 +146,7 @@ function HomeLogo() {
       data-testid="home-logo"
       onClick={() => navigate('/home')}
       aria-label={t('appName')}
-      className="ml-2 grid h-10 w-10 select-none place-items-center rounded-xl bg-brand text-lg font-bold text-white"
+      className="ml-1 grid h-11 w-11 shrink-0 select-none place-items-center rounded-full border-2 border-brand bg-white text-lg font-bold text-brand ring-2 ring-marigold ring-offset-2 ring-offset-paper"
     >
       ₹
     </button>
@@ -123,8 +159,8 @@ const ENGLISH_NAME: Record<string, string> = { en: 'English', hi: 'Hindi', te: '
 export function LanguageSheet({ onClose }: { onClose: () => void }) {
   const { t, lang, setLang } = useApp()
   return (
-    <div className="absolute inset-0 z-20 flex flex-col justify-end bg-ink/40" onClick={onClose}>
-      <div className="max-h-[90%] overflow-y-auto rounded-t-3xl bg-paper p-5 pb-6" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('language')}>
+    <div className="absolute inset-0 z-20 flex flex-col justify-end bg-ink/40 md:items-center md:justify-center md:p-6" onClick={onClose}>
+      <div className="max-h-[90%] w-full overflow-y-auto rounded-t-3xl bg-paper p-5 pb-6 md:max-w-md md:rounded-3xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('language')}>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-2xl font-bold leading-normal"><span aria-hidden>🗣️ </span>{t('language')}</h2>
           <button onClick={onClose} className="grid h-12 w-12 place-items-center rounded-full active:bg-line" aria-label={t('close')}>

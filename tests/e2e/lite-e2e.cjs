@@ -214,6 +214,32 @@ require('fs').mkdirSync(`${SP}/shots`, { recursive: true })
     await ctx.close()
   }
 
+  // ── F. Tablet and computer layouts
+  for (const [name, w, h] of [['tablet', 820, 1180], ['computer', 1366, 860]]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h } })
+    const p = await ctx.newPage()
+    p.on('pageerror', (e) => problems.push(`F ${name} pageerror ` + e.message))
+    const tid = (t) => p.getByTestId(t)
+    await p.goto(BASE + '#/home')
+    await p.waitForSelector('[data-testid=lite-home]')
+    ok(await tid('nav-home-top').isVisible() && !(await tid('nav-home').isVisible()), `${name}: tabs move into the header`)
+    const cols = await p.evaluate(() => new Set([...document.querySelectorAll('[data-testid^=group-G]')].map((e) => Math.round(e.getBoundingClientRect().top))).size)
+    ok(cols < 3, `${name}: groups sit side by side (${3 - cols + 1} per row)`)
+    for (const route of ['#/home', '#/didi/DL-02', '#/ask', '#/tools', '#/new-session', '#/add-didi/G1']) {
+      await p.goto(BASE + route)
+      await p.waitForTimeout(150)
+      ok(!(await overflowOf(p)), `${name}: no horizontal overflow on ${route}`)
+    }
+    await p.goto(BASE + '#/session/G2')
+    await tid('att-DL-03').click()
+    await tid('session-next').click()
+    await tid('session-next').click()
+    const width = await p.evaluate(() => document.querySelector('[data-testid=lite-session]').getBoundingClientRect().width)
+    ok(width <= 720, `${name}: guided steps stay a readable column (${Math.round(width)} px)`)
+    await p.screenshot({ path: `${SP}/shots/LITE-14-${name}-listen.png` })
+    await ctx.close()
+  }
+
   // ── B. Simulated speech: a spoken problem
   {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 } })

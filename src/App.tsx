@@ -3,13 +3,12 @@ import { AppStateProvider } from './state/AppState'
 import { AppRoutes } from './AppRoutes'
 import { SpeechProvider, StopSpeechOnNavigate } from './speech/SpeechContext'
 
+/** Full-height app on every screen size: phone, tablet and computer (screens centre their own content). */
 function LiveLayout() {
   return (
-    <div className="min-h-[100dvh] bg-[#EDE6DC]">
+    <div className="h-[100dvh]">
       <StopSpeechOnNavigate />
-      <div className="mx-auto h-[100dvh] w-full max-w-[480px] bg-paper md:my-0 md:shadow-xl">
-        <AppRoutes />
-      </div>
+      <AppRoutes />
     </div>
   )
 }

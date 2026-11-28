@@ -78,17 +78,23 @@ export function LiteHome() {
   const ownOpen = sessions.filter((x) => x.custom && !x.completedAt)
   const groups = useGroups()
   return (
-    <ScreenShell nav>
+    <ScreenShell nav wide>
       <div data-testid="lite-home">
-        <h1 className="text-[26px] font-bold leading-tight">{t('lite.homeTitle')}</h1>
-        <p className="mt-1 text-lg text-muted">{t('lite.homeSub')}</p>
-        <button data-testid="own-new-button" onClick={() => navigate('/new-session')} className="mt-4 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full bg-white px-5 text-lg font-bold text-brand ring-2 ring-brand/40">
-          ➕ {t('lite.own.new')}
-        </button>
-        <p className="mt-1 text-center text-sm text-muted">{t('lite.own.newSub')}</p>
+        <div className="md:flex md:items-end md:justify-between md:gap-6">
+          <div>
+            <h1 className="text-[30px] font-bold leading-tight text-brand">{t('lite.homeTitle')}</h1>
+            <p className="mt-1 text-lg text-muted">{t('lite.homeSub')}</p>
+          </div>
+          <div className="mt-4 md:mt-0 md:w-80 md:shrink-0">
+            <button data-testid="own-new-button" onClick={() => navigate('/new-session')} className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full border-2 border-dashed border-brand bg-white px-5 text-lg font-bold text-brand">
+              ➕ {t('lite.own.new')}
+            </button>
+            <p className="mt-1 text-center text-sm text-muted">{t('lite.own.newSub')}</p>
+          </div>
+        </div>
         {ownOpen.length > 0 && (
-          <div className="mt-4 space-y-2" data-testid="own-open">
-            <h2 className="text-base font-bold text-muted">{t('lite.own.openTitle')}</h2>
+          <div className="mt-4 grid gap-2 md:grid-cols-2" data-testid="own-open">
+            <h2 className="text-base font-bold text-muted md:col-span-2">{t('lite.own.openTitle')}</h2>
             {ownOpen.map((x) => (
               <button key={x.id} data-testid={`own-continue-${x.groupId}`} onClick={() => navigate(`/session/${x.groupId}`)} className="flex min-h-[56px] w-full items-center justify-between gap-2 rounded-2xl bg-white px-4 py-2 text-left ring-1 ring-line">
                 <span className="text-base">
@@ -99,12 +105,20 @@ export function LiteHome() {
             ))}
           </div>
         )}
-        <div className="mt-4 space-y-4">
+        <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {groups.map((g) => (
             <GroupCard key={g.id} g={g} sessions={sessions} />
           ))}
         </div>
-        <p className="mt-6 text-sm text-muted">🔒 {t('lite.demoNote')}</p>
+        <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted" data-testid="status-key">
+          {(['followUp', 'needsPractice', 'doingWell'] as const).map((k) => (
+            <li key={k} className="flex items-center gap-1.5">
+              <span className={`h-2.5 w-2.5 rounded-full ${STATUS_DOT[k]}`} aria-hidden />
+              {t(`lite.status.${k}`)}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 text-sm text-muted">🔒 {t('lite.demoNote')}</p>
         {confirm ? (
           <div className="mt-2 rounded-2xl bg-white p-3 ring-1 ring-line" role="alertdialog" aria-label={t('lite.resetConfirm')}>
             <p className="text-base font-semibold">{t('lite.resetConfirm')}</p>
@@ -144,7 +158,7 @@ function GroupCard({ g, sessions }: { g: Group; sessions: LiteSession[] }) {
   const words = BUSINESS_WORDS[lang][g.business]
   const didis = g.learnerIds.map((id) => learners.find((l) => l.learnerId === id)).filter((x): x is LearnerProfile => !!x)
   return (
-    <div className="rounded-2xl bg-white p-4 ring-1 ring-line" data-testid={`group-${g.id}`}>
+    <div className="flex flex-col rounded-2xl bg-white p-4 ring-1 ring-line" data-testid={`group-${g.id}`}>
       <div className="flex items-start gap-3">
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-soft text-2xl" aria-hidden>
           {words.emoji}
@@ -175,15 +189,15 @@ function GroupCard({ g, sessions }: { g: Group; sessions: LiteSession[] }) {
       </div>
       <p className="mt-3 text-base">{last ? t('lite.lastSession', { topic: t(`lite.topic.${last.topic}`), date: new Date(last.completedAt!).toLocaleDateString(lang === 'en' ? 'en-IN' : `${lang}-IN`, { day: 'numeric', month: 'short' }) }) : t('lite.noSessionYet')}</p>
       <p className="text-base font-semibold">{t('lite.nextTopic', { topic: t(`lite.topic.${open?.topic ?? nextTopic(sessions, g.id)}`) })}</p>
-      <Link to={`/add-didi/${g.id}`} data-testid={`add-didi-${g.id}`} className="mt-2 inline-flex min-h-[44px] items-center gap-1 text-base font-bold text-brand">
+      <Link to={`/add-didi/${g.id}`} data-testid={`add-didi-${g.id}`} className="mb-3 mt-1 inline-flex min-h-[44px] items-center gap-1 self-start text-base font-bold text-brand underline decoration-marigold decoration-2 underline-offset-4">
         ➕ {t('lite.add.title')}
       </Link>
       <button
         data-testid={`start-${g.id}`}
         onClick={() => navigate(`/session/${g.id}`)}
-        className="mt-3 flex min-h-[56px] w-full items-center justify-center rounded-full bg-brand px-5 text-lg font-bold text-white active:bg-brand-dark"
+        className="mt-auto flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full bg-marigold px-5 text-lg font-bold text-ink shadow-[0_3px_0_0_#B37C12] active:translate-y-[2px] active:shadow-none"
       >
-        {open ? t('lite.continueGroup') : t('lite.startGroup')}
+        {open ? t('lite.continueGroup') : t('lite.startGroup')} →
       </button>
     </div>
   )
@@ -197,13 +211,13 @@ export function ToolsScreen() {
   const t = useT()
   const navigate = useNavigate()
   return (
-    <ScreenShell nav title={t('lite.tools.title')}>
-      <div data-testid="lite-tools" className="space-y-3">
-        <p className="text-lg text-muted">{t('lite.tools.sub')}</p>
+    <ScreenShell nav wide title={t('lite.tools.title')}>
+      <div data-testid="lite-tools" className="grid gap-3 md:grid-cols-3">
+        <p className="text-lg text-muted md:col-span-3">{t('lite.tools.sub')}</p>
         <PictureCard emoji="💰" title={t('bh.tool.price')} sub={t('bh.tool.price.sub')} onClick={() => navigate('/helper/price')} testid="tool-price" />
         <PictureCard emoji="🧮" title={t('bh.tool.money')} sub={t('bh.tool.money.sub')} onClick={() => navigate('/helper/money')} testid="tool-money" />
         <PictureCard emoji="📖" title={t('lite.tools.lesson')} onClick={() => navigate('/lessons/m1')} testid="tool-lesson" />
-        <p className="pt-2 text-sm text-muted">🔒 {t('bh.privacy')}</p>
+        <p className="pt-2 text-sm text-muted md:col-span-3">🔒 {t('bh.privacy')}</p>
       </div>
     </ScreenShell>
   )
@@ -452,14 +466,24 @@ function ListenStep({ group, s, update }: StepProps & { group: Group }) {
         <SpeakControls className="mt-3" text={learn} lang={lang} label={t('lite.listen.play')} />
       </div>
       {picture && (
-        <div className="rounded-2xl bg-white p-4 ring-1 ring-line" data-testid="listen-picture">
-          <p className="mb-2 text-base font-bold">{t('lite.listen.picture')}</p>
-          <div className="flex flex-wrap items-center gap-2" aria-hidden>
-            <Amount emoji="🧺" value={inr(a.sales)} label={t('lite.sales')} />
-            <span className="text-2xl font-bold text-muted">−</span>
-            <Amount emoji="📦" value={inr(a.cost)} label={t('lite.cost')} />
-            <span className="text-2xl font-bold text-muted">=</span>
-            <Amount emoji="💰" value={show ? inr(a.left) : '?'} label={t('lite.left')} hi={show} />
+        <div data-testid="listen-picture">
+          <p className="mb-2 text-base font-bold">📒 {t('lite.listen.picture')}</p>
+          <div className="khata py-1" aria-hidden>
+            <div className="khata-row">
+              <span className="k-sign" />
+              <span className="k-label">🧺 {t('lite.sales')}</span>
+              <span className="k-amount">{inr(a.sales)}</span>
+            </div>
+            <div className="khata-row">
+              <span className="k-sign">−</span>
+              <span className="k-label">📦 {t('lite.cost')}</span>
+              <span className="k-amount">{inr(a.cost)}</span>
+            </div>
+            <div className="khata-row border-t-2 border-ink/70">
+              <span className="k-sign">=</span>
+              <span className="k-label font-bold">💰 {t('lite.left')}</span>
+              <span className={`k-amount ${show ? 'text-leaf' : 'text-muted'}`}>{show ? inr(a.left) : '₹ ?'}</span>
+            </div>
           </div>
           <button data-testid="listen-reveal" onClick={() => setShow(!show)} className="mt-3 min-h-[44px] rounded-full px-4 text-sm font-bold text-brand ring-1 ring-brand/40">
             {show ? t('lite.hide') : t('lite.show')}
@@ -476,16 +500,6 @@ function ListenStep({ group, s, update }: StepProps & { group: Group }) {
         </button>
       )}
     </div>
-  )
-}
-
-function Amount({ emoji, value, label, hi }: { emoji: string; value: string; label: string; hi?: boolean }) {
-  return (
-    <span className={`flex flex-col items-center rounded-2xl px-3 py-2 ring-1 ${hi ? 'bg-leaf-soft ring-leaf' : 'bg-paper ring-line'}`}>
-      <span className="text-2xl">{emoji}</span>
-      <span className="text-lg font-bold">{value}</span>
-      <span className="text-xs font-semibold text-muted">{label}</span>
-    </span>
   )
 }
 
@@ -801,8 +815,8 @@ function SummaryStep({ s, done }: { s: LiteSession; done: boolean }) {
   return (
     <div data-testid="step-summary" className="space-y-4">
       {done && (
-        <p className="rounded-2xl bg-leaf-soft p-3 text-lg font-bold" data-testid="summary-done">
-          ✅ {t('lite.sum.done')}
+        <p className="text-xl text-leaf" data-testid="summary-done">
+          <span className="stamp">✓ {t('lite.sum.done')}</span>
         </p>
       )}
       <h2 className="text-[26px] font-bold leading-tight">{t('lite.sum.title')}</h2>
