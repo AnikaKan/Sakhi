@@ -6,6 +6,7 @@ import { MoneyTool, PriceTool } from './helper/screens'
 import { LiteHome, SessionScreen, ToolsScreen } from './lite/screens'
 import { AddDidiScreen, DidiScreen, NewSessionScreen } from './lite/coach'
 import { AskScreen } from './ask/AskPanel'
+import { LessonEditScreen, LessonPlansScreen, NewLessonScreen } from './lessons/screens'
 
 export function AppRoutes() {
   return (
@@ -23,6 +24,9 @@ export function AppRoutes() {
       <Route path="/helper" element={<Navigate to="/tools" replace />} />
       <Route path="/helper/price" element={<PriceTool />} />
       <Route path="/helper/money" element={<MoneyTool />} />
+      <Route path="/lesson-plans" element={<LessonPlansScreen />} />
+      <Route path="/lesson-plans/new" element={<NewLessonScreen />} />
+      <Route path="/lesson-plans/:id" element={<LessonEditScreen />} />
       <Route path="/lessons/:id" element={<LessonRoute />} />
       <Route path="*" element={<Navigate to="/home" replace />} />
     </Routes>

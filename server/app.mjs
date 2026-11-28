@@ -10,6 +10,7 @@ import { BULBUL_V3_SPEAKERS, LANGUAGE_CODES, loadConfig, SarvamError, synthesize
 import { createExplainHandler } from './explain/handler.mjs'
 import { createCoachWordingHandler } from './coach/wording.mjs'
 import { createAskHandler } from './ask/handler.mjs'
+import { createLessonDraftHandler } from './lessons/draft.mjs'
 
 const MAX_AUDIO_BYTES = 2 * 1024 * 1024 // ~60 s of 16 kHz mono WAV; Sarvam sync REST accepts ≤ 30 s
 const MAX_JSON_BYTES = 16 * 1024
@@ -49,10 +50,19 @@ export function createSpeechApp(opts = {}) {
   const explain = createExplainHandler({ env: opts.env ?? process.env, fetchImpl: opts.claudeFetchImpl, log })
   const coachWording = createCoachWordingHandler({ env: opts.env ?? process.env, fetchImpl: opts.claudeFetchImpl, log })
   const ask = createAskHandler({ env: opts.env ?? process.env, fetchImpl: opts.claudeFetchImpl, log })
+  const lessonDraft = createLessonDraftHandler({ env: opts.env ?? process.env, fetchImpl: opts.claudeFetchImpl, log })
 
   return async function handler(req, res) {
     const started = Date.now()
     const url = new URL(req.url, 'http://local')
+    if (url.pathname.startsWith('/api/lesson-draft')) {
+      try {
+        await lessonDraft(req, res, url)
+      } catch {
+        if (!res.headersSent) sendJson(res, 500, { error: 'internal' })
+      }
+      return
+    }
     if (url.pathname === '/api/ask') {
       try {
         await ask(req, res, url)

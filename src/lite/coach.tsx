@@ -38,6 +38,8 @@ import { createProfile, markOnboarded } from "../progress/engine";
 import { LANGS, type Lang } from "../i18n/strings";
 import type { Business } from "../lib/calc";
 import { SectionTitle, useGroups, useSessions, useT } from "./screens";
+import { topicOf, useApprovedLessons, useTopicTitle } from "../lessons/useLessons";
+import type { SessionTopic } from "./model";
 
 const STATUS_TEXT = {
   followUp: "text-clay",
@@ -57,7 +59,9 @@ export function NewSessionScreen() {
   const { sessions, save } = useSessions();
   const groups = useGroups();
   const [picked, setPicked] = useState<string[]>([]);
-  const [topic, setTopic] = useState<Concept | null>(null);
+  const [topic, setTopic] = useState<SessionTopic | null>(null);
+  const approved = useApprovedLessons();
+  const topicTitle = useTopicTitle();
   const name = (id: string) =>
     learners.find((l) => l.learnerId === id)?.alias[lang] ?? id;
   const suggested = suggestTopic((c) =>
@@ -156,6 +160,17 @@ export function NewSessionScreen() {
                   className={`min-h-[44px] rounded-full px-3 text-sm font-semibold ${c === chosenTopic ? "bg-brand text-white" : "bg-paper ring-1 ring-line"}`}
                 >
                   {t(`lite.topic.${c}`)}
+                </button>
+              ))}
+              {approved.map((l) => (
+                <button
+                  key={l.id}
+                  data-testid={`own-topic-${topicOf(l)}`}
+                  aria-pressed={topicOf(l) === chosenTopic}
+                  onClick={() => setTopic(topicOf(l))}
+                  className={`min-h-[44px] rounded-full px-3 text-sm font-semibold ${topicOf(l) === chosenTopic ? "bg-brand text-white" : "bg-marigold-soft ring-1 ring-line"}`}
+                >
+                  {topicTitle(topicOf(l))}
                 </button>
               ))}
             </div>

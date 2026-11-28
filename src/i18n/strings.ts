@@ -10,6 +10,7 @@ import { LITE_EN, LITE_HI, LITE_TE } from './liteStrings'
 import { ASK_EN, ASK_HI, ASK_TE } from './askStrings'
 import { BN_STRINGS } from './bnStrings'
 import { TA_STRINGS } from './taStrings'
+import { LP_BN, LP_EN, LP_HI, LP_TA, LP_TE } from './lessonPlanStrings'
 
 // Language list comes from the central speech/language configuration.
 export const LANGS: { code: Lang; native: string; bcp47: string; greeting: string }[] = LANGUAGE_LIST
@@ -283,6 +284,7 @@ const en = {
   ...COACH_EN,
   ...HELPER_EN,
   ...LITE_EN,
+  ...LP_EN,
   ...ASK_EN,
 }
 
@@ -558,6 +560,7 @@ const hi: Dict = {
   ...COACH_HI,
   ...HELPER_HI,
   ...LITE_HI,
+  ...LP_HI,
   ...ASK_HI,
 }
 
@@ -830,10 +833,11 @@ const te: Dict = {
   ...COACH_TE,
   ...HELPER_TE,
   ...LITE_TE,
+  ...LP_TE,
   ...ASK_TE,
 }
 
-export const DICTS: Record<Lang, Partial<Dict>> = { en, hi, te, bn: BN_STRINGS as Partial<Dict>, ta: TA_STRINGS as Partial<Dict> }
+export const DICTS: Record<Lang, Partial<Dict>> = { en, hi, te, bn: { ...BN_STRINGS, ...LP_BN } as Partial<Dict>, ta: { ...TA_STRINGS, ...LP_TA } as Partial<Dict> }
 
 export function translate(lang: Lang, key: StringKey, vars?: Record<string, string | number>): string {
   let s = override('ui', lang, key) ?? DICTS[lang][key] ?? DICTS.en[key] ?? key

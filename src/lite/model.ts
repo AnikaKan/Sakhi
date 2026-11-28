@@ -175,11 +175,13 @@ export interface LiteProblem {
   source: 'voice' | 'tap'
   at: string
 }
+export type SessionTopic = Concept | `custom:${string}`
 export interface LiteSession {
   id: string
   groupId: string
   mode: 'group' | 'one'
-  topic: Concept
+  /** A built-in topic, or `custom:CL-n` for an approved lesson added from someone else's curriculum. */
+  topic: SessionTopic
   step: LiteStep
   startedAt: string
   attendees: string[]
@@ -241,7 +243,7 @@ export function commonBusiness(businesses: Business[]): Business {
 }
 
 /** A session with Didis the coordinator picked (from any group). Attendance is already known. */
-export function newCustomSession(o: { sessions: LiteSession[]; learnerIds: string[]; business: Business; topic: Concept; now: string }): LiteSession {
+export function newCustomSession(o: { sessions: LiteSession[]; learnerIds: string[]; business: Business; topic: SessionTopic; now: string }): LiteSession {
   const n = o.sessions.length + 1
   return {
     id: `LS-${n}`,

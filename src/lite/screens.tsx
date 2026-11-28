@@ -19,6 +19,8 @@ import { AskPanel } from '../ask/AskPanel'
 import { MicChoice } from '../components/speech/MicChoice'
 import { loadQuestions } from '../ask/logic'
 import { groupsWith, loadMembers } from './members'
+import { customPractice, isCustomTopic, pick } from '../lessons/custom'
+import { topicOf, useApprovedLessons, useLessonFor, useTopicTitle } from '../lessons/useLessons'
 import {
   PROBLEM_TYPES,
   PROBLEMS_BY_ID,
@@ -72,6 +74,7 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 
 export function LiteHome() {
   const t = useT()
+  const topicTitle = useTopicTitle()
   const { lang, resetDemo, learners } = useApp()
   const navigate = useNavigate()
   const { sessions, reload } = useSessions()
@@ -99,7 +102,7 @@ export function LiteHome() {
             {ownOpen.map((x) => (
               <button key={x.id} data-testid={`own-continue-${x.groupId}`} onClick={() => navigate(`/session/${x.groupId}`)} className="flex min-h-[56px] w-full items-center justify-between gap-2 rounded-2xl bg-white px-4 py-2 text-left ring-1 ring-line">
                 <span className="text-base">
-                  <span className="font-bold">{t(`lite.topic.${x.topic}`)}</span> · {x.attendees.map((id) => learners.find((l) => l.learnerId === id)?.alias[lang] ?? id).join(', ')}
+                  <span className="font-bold">{topicTitle(x.topic)}</span> · {x.attendees.map((id) => learners.find((l) => l.learnerId === id)?.alias[lang] ?? id).join(', ')}
                 </span>
                 <span className="shrink-0 text-sm font-bold text-brand">{t('lite.continueGroup')} →</span>
               </button>
@@ -152,6 +155,7 @@ export function LiteHome() {
 
 function GroupCard({ g, sessions }: { g: Group; sessions: LiteSession[] }) {
   const t = useT()
+  const topicTitle = useTopicTitle()
   const { lang, learners, coachSummaryOf } = useApp()
   const navigate = useNavigate()
   const open = openSessionOf(sessions, g.id, 'group')
@@ -188,8 +192,8 @@ function GroupCard({ g, sessions }: { g: Group; sessions: LiteSession[] }) {
           )
         })}
       </div>
-      <p className="mt-3 text-base">{last ? t('lite.lastSession', { topic: t(`lite.topic.${last.topic}`), date: new Date(last.completedAt!).toLocaleDateString(lang === 'en' ? 'en-IN' : `${lang}-IN`, { day: 'numeric', month: 'short' }) }) : t('lite.noSessionYet')}</p>
-      <p className="text-base font-semibold">{t('lite.nextTopic', { topic: t(`lite.topic.${open?.topic ?? nextTopic(sessions, g.id)}`) })}</p>
+      <p className="mt-3 text-base">{last ? t('lite.lastSession', { topic: topicTitle(last.topic), date: new Date(last.completedAt!).toLocaleDateString(lang === 'en' ? 'en-IN' : `${lang}-IN`, { day: 'numeric', month: 'short' }) }) : t('lite.noSessionYet')}</p>
+      <p className="text-base font-semibold">{t('lite.nextTopic', { topic: topicTitle(open?.topic ?? nextTopic(sessions, g.id)) })}</p>
       <Link to={`/add-didi/${g.id}`} data-testid={`add-didi-${g.id}`} className="mb-3 mt-1 inline-flex min-h-[44px] items-center gap-1 self-start text-base font-bold text-brand underline decoration-marigold decoration-2 underline-offset-4">
         ➕ {t('lite.add.title')}
       </Link>
@@ -218,6 +222,7 @@ export function ToolsScreen() {
         <PictureCard emoji="💰" title={t('bh.tool.price')} sub={t('bh.tool.price.sub')} onClick={() => navigate('/helper/price')} testid="tool-price" />
         <PictureCard emoji="🧮" title={t('bh.tool.money')} sub={t('bh.tool.money.sub')} onClick={() => navigate('/helper/money')} testid="tool-money" />
         <PictureCard emoji="📖" title={t('lite.tools.lesson')} onClick={() => navigate('/lessons/m1')} testid="tool-lesson" />
+        <PictureCard emoji="📄" title={t('lp.title')} sub={t('lp.toolSub')} onClick={() => navigate('/lesson-plans')} testid="tool-lesson-plans" />
         <p className="pt-2 text-sm text-muted md:col-span-3">🔒 {t('bh.privacy')}</p>
       </div>
     </ScreenShell>
@@ -425,13 +430,15 @@ function CheckinStep({ s }: { s: LiteSession }) {
 
 function TopicPicker({ s, update }: StepProps) {
   const t = useT()
+  const approved = useApprovedLessons()
+  const topicTitle = useTopicTitle()
   const [open, setOpen] = useState(false)
   return (
     <div>
       <div className="text-sm font-bold text-muted">{t('lite.topicThisWeek')}</div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[26px] font-bold leading-tight" data-testid="session-topic" data-topic={s.topic}>
-          {t(`lite.topic.${s.topic}`)}
+          {topicTitle(s.topic)}
         </h2>
         <button data-testid="topic-change" onClick={() => setOpen(!open)} className="min-h-[44px] rounded-full px-3 text-sm font-bold text-brand ring-1 ring-brand/40">
           {t('lite.changeTopic')}
@@ -453,13 +460,100 @@ function TopicPicker({ s, update }: StepProps) {
               {t(`lite.topic.${c}`)}
             </button>
           ))}
+          {approved.map((l) => (
+            <button
+              key={l.id}
+              data-testid={`topic-${topicOf(l)}`}
+              aria-pressed={topicOf(l) === s.topic}
+              onClick={() => {
+                update({ topic: topicOf(l) })
+                setOpen(false)
+              }}
+              className={`min-h-[44px] rounded-full px-3 text-sm font-semibold ${topicOf(l) === s.topic ? 'bg-brand text-white' : 'bg-marigold-soft ring-1 ring-line'}`}
+            >
+              {topicTitle(topicOf(l))}
+            </button>
+          ))}
         </div>
       )}
     </div>
   )
 }
 
-function ListenStep({ group, s, update }: StepProps & { group: Group }) {
+function ListenStep(p: StepProps & { group: Group }) {
+  return isCustomTopic(p.s.topic) ? <CustomListen {...p} /> : <BuiltInListen {...p} />
+}
+
+/** Listen step for a lesson added from someone else's curriculum (approved by the coordinator). */
+function CustomListen({ s, update }: StepProps & { group: Group }) {
+  const t = useT()
+  const { lang } = useApp()
+  const l = useLessonFor(s.topic)
+  const [show, setShow] = useState(false)
+  if (!l) return <TopicPicker s={s} update={update} />
+  const idea = pick(l.idea, lang)
+  const story = pick(l.story, lang)
+  const tip = pick(l.tip, lang)
+  const ex = l.example
+  const left = ex.kind === 'subtract' ? ex.a - ex.b : ex.a + ex.b
+  return (
+    <div data-testid="step-listen" data-custom={l.id} className="space-y-4">
+      <TopicPicker s={s} update={update} />
+      <div className="rounded-2xl bg-white p-4 ring-1 ring-line">
+        <p className="text-xl font-semibold leading-relaxed" lang={lang} data-testid="listen-text">
+          {idea}
+        </p>
+        <SpeakControls className="mt-3" text={idea} lang={lang} label={t('lite.listen.play')} />
+      </div>
+      <div className="rounded-2xl bg-white p-4 ring-1 ring-line">
+        <div className="text-sm font-bold">📖 {t('lp.story')}</div>
+        <p className="mt-1 text-lg leading-relaxed" lang={lang} data-testid="listen-story">
+          {story}
+        </p>
+        <SpeakControls className="mt-3" text={story} lang={lang} compact />
+      </div>
+      {ex.kind !== 'none' && ex.a > 0 && ex.b > 0 && left >= 0 && (
+        <div data-testid="listen-picture">
+          <p className="mb-2 text-base font-bold">📒 {t('lite.listen.picture')}</p>
+          <div className="khata py-1" aria-hidden>
+            <div className="khata-row">
+              <span className="k-sign" />
+              <span className="k-label">{pick(ex.aLabel, lang)}</span>
+              <span className="k-amount">{inr(ex.a)}</span>
+            </div>
+            <div className="khata-row">
+              <span className="k-sign">{ex.kind === 'subtract' ? '−' : '+'}</span>
+              <span className="k-label">{pick(ex.bLabel, lang)}</span>
+              <span className="k-amount">{inr(ex.b)}</span>
+            </div>
+            <div className="khata-row border-t-2 border-ink/70">
+              <span className="k-sign">=</span>
+              <span className="k-label font-bold">{pick(ex.resultLabel, lang)}</span>
+              <span className={`k-amount ${show ? 'text-leaf' : 'text-muted'}`} data-testid="listen-result">
+                {show ? inr(left) : '₹ ?'}
+              </span>
+            </div>
+          </div>
+          <button data-testid="listen-reveal" onClick={() => setShow(!show)} className="mt-3 min-h-[44px] rounded-full px-4 text-sm font-bold text-brand ring-1 ring-brand/40">
+            {show ? t('lite.hide') : t('lite.show')}
+          </button>
+        </div>
+      )}
+      <div className="rounded-2xl bg-brand-soft p-3">
+        <div className="text-sm font-bold">👩‍🏫 {t('lite.listen.tip')}</div>
+        <p className="mt-1 text-base leading-relaxed" lang={lang}>
+          {tip}
+        </p>
+      </div>
+      <p className="text-sm text-muted" data-testid="listen-custom-note">
+        📄 {t('lp.fromCurriculum')}
+      </p>
+    </div>
+  )
+}
+
+function BuiltInListen({ group, s: s0, update }: StepProps & { group: Group }) {
+  const s = s0 as LiteSession & { topic: Concept }
   const t = useT()
   const { lang, progressOf } = useApp()
   const navigate = useNavigate()
@@ -531,23 +625,40 @@ export function questionsFor(topic: Concept, group: Group, lang: Parameters<type
 
 function PractiseStep({ group, s, update }: StepProps & { group: Group }) {
   const t = useT()
+  const topicTitle = useTopicTitle()
   const { lang, learners, recordGroupAnswer, now } = useApp()
-  const qs = useMemo(() => questionsFor(s.topic, group, lang), [s.topic, group, lang])
+  const lesson = useLessonFor(s.topic)
+  const qs = useMemo<(SessionPractice & { custom?: boolean })[]>(
+    () =>
+      lesson
+        ? customPractice(lesson, lang).map((q) => {
+            const right = q.options.find((o) => o.outcome === 'correct')?.label ?? ''
+            const fb = Object.fromEntries(q.options.map((o) => [o.id, o.outcome === 'correct' ? t('lp.pr.right') : t('lp.pr.rightIs', { answer: right })]))
+            return { ...q, concept: undefined as unknown as Concept, feedback: fb, source: 'calc' as const, custom: true }
+          })
+        : isCustomTopic(s.topic)
+          ? []
+          : questionsFor(s.topic as Concept, group, lang),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [s.topic, group, lang, lesson?.id],
+  )
   const [qi, setQi] = useState(0)
   const [who, setWho] = useState<string | null>(s.mode === 'one' ? s.attendees[0] : null)
   const [picked, setPicked] = useState<string | null>(null)
   const q = qs[Math.min(qi, qs.length - 1)]
+  if (!q) return <p className="text-xl font-semibold">{t('lp.removed')}</p>
   const opt = q.options.find((o) => o.id === picked)
   const name = (id: string | null) => (id ? (learners.find((l) => l.learnerId === id)?.alias[lang] ?? id) : t('lite.pr.whole'))
   const answer = (o: (typeof q.options)[number]) => {
     setPicked(o.id)
-    if (who) recordGroupAnswer(who, { concept: q.concept, itemKey: `lite:${s.id}:${q.question}`, outcome: o.outcome, ...(o.misconception ? { misconception: o.misconception } : {}) })
+    // Answers to a custom lesson stay in this session only; they do not change her topic progress.
+    if (who && !q.custom) recordGroupAnswer(who, { concept: q.concept, itemKey: `lite:${s.id}:${q.question}`, outcome: o.outcome, ...(o.misconception ? { misconception: o.misconception } : {}) })
     update({ answers: [...s.answers, { learnerId: who, question: q.question, outcome: o.outcome, at: now() }] })
   }
   return (
     <div data-testid="step-practise" data-question={q.question} className="space-y-4">
       <div className="text-sm font-bold text-muted">
-        {t(`lite.topic.${s.topic}`)} · {t('lite.pr.q', { n: qi + 1, m: qs.length })}
+        {topicTitle(s.topic)} · {t('lite.pr.q', { n: qi + 1, m: qs.length })}
       </div>
       {s.mode === 'group' && (
         <div>
@@ -801,9 +912,10 @@ function ProblemStep({ s, update }: StepProps) {
 function ChallengeStep({ group, s, update }: StepProps & { group: Group }) {
   const t = useT()
   const { lang, agreeChallenge } = useApp()
-  const c = mainChallengeFor(s.topic)
+  const lesson = useLessonFor(s.topic)
+  const c = isCustomTopic(s.topic) ? (lesson ? { id: s.topic, custom: true } : undefined) : mainChallengeFor(s.topic as Concept)
   if (!c) return <p className="text-xl font-semibold" data-testid="ch-none">{t('lite.ch.none')}</p>
-  const text = challengeWording(c.id, lang, group.business)
+  const text = lesson ? pick(lesson.challenge, lang) : challengeWording(c.id, lang, group.business)
   return (
     <div data-testid="step-challenge" className="space-y-4">
       <p className="text-xl font-semibold leading-snug">{t('lite.ch.q')}</p>
@@ -821,7 +933,8 @@ function ChallengeStep({ group, s, update }: StepProps & { group: Group }) {
         <button
           data-testid="ch-give"
           onClick={() => {
-            for (const id of s.attendees) agreeChallenge(id, c.id)
+            // A custom lesson's challenge is noted on the session; the weekly check-in only follows built-in challenges.
+            if (!('custom' in c)) for (const id of s.attendees) agreeChallenge(id, c.id)
             update({ challengeId: c.id })
           }}
           className="min-h-[56px] w-full rounded-full bg-brand px-5 text-lg font-bold text-white"
@@ -835,6 +948,7 @@ function ChallengeStep({ group, s, update }: StepProps & { group: Group }) {
 
 function SummaryStep({ s, done }: { s: LiteSession; done: boolean }) {
   const t = useT()
+  const topicTitle = useTopicTitle()
   const { lang, learners } = useApp()
   const sum = summarize(s)
   const name = (id: string) => learners.find((l) => l.learnerId === id)?.alias[lang] ?? id
@@ -848,7 +962,7 @@ function SummaryStep({ s, done }: { s: LiteSession; done: boolean }) {
       )}
       <h2 className="text-[26px] font-bold leading-tight">{t('lite.sum.title')}</h2>
       <p className="text-lg">
-        {t(`lite.topic.${s.topic}`)} · {t('lite.sum.present', { n: sum.present })}
+        {topicTitle(s.topic)} · {t('lite.sum.present', { n: sum.present })}
       </p>
       <div>
         <div className="mb-1 text-base font-bold">{t('lite.sum.practice')}</div>
