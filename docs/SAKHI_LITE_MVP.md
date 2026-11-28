@@ -8,7 +8,7 @@
 
 ## 1. What it is
 
-One field coordinator runs a ~30-minute session on her own phone, with a group or with one Didi.
+One field coordinator runs a ~30-minute session on her own device (phone, tablet or computer), with a group or with one Didi.
 
 | Step | What happens | Time |
 |---|---|---|
@@ -47,14 +47,14 @@ A **one-to-one** session is the same without attendance. A session can be left a
 | Groups, sizes and Didis | `src/lite/model.ts` (GROUPS), `src/progress/demo.ts` | Typical group size; a way for coordinators to add Didis |
 | Topic order | `TOPIC_ORDER` in `src/lite/model.ts` | Confirm the order fits their curriculum |
 | Hindi, Telugu, Bengali and Tamil wording | `liteStrings.ts`, `askStrings.ts`, `bnStrings.ts`, `taStrings.ts` | Native-speaker review (developer drafts) |
-| Lesson audio | Uses the phone's text-to-speech | Recorded audio for offline use |
+| Lesson audio | Uses the device's text-to-speech | Recorded audio for offline use |
 
 ## 4. Rules kept
 
 - No loan, investment or insurance advice (tested on every string).
 - Problems are saved as a **type only**: never her words, a transcript or a recording (tested in code and in the browser).
 - Practice answers and calculations are deterministic; no AI decides anything.
-- Nothing leaves the phone. All demo groups and Didis are fictional. Reset needs confirmation.
+- Nothing leaves the device. All demo groups and Didis are fictional. Reset needs confirmation.
 
 ## 5. Offline and voice
 
@@ -62,7 +62,7 @@ A **one-to-one** session is the same without attendance. A session can be left a
 |---|---|
 | App opens with no network after one online visit | Works (browser-tested) |
 | Session with tap answers offline | Works (browser-tested) |
-| Spoken problem matching | Works where the phone's speech recognition works; Chrome's needs a connection. Offline, the coordinator taps the problem |
+| Spoken problem matching | Works where the device's speech recognition works; Chrome's needs a connection. Offline, the coordinator taps the problem |
 | Real speech accuracy in Hindi and Telugu | **Not tested** (browser tests use simulated speech) |
 | Syncing between phones | Not built |
 
@@ -77,7 +77,7 @@ A Didi asks by voice (or the coordinator types, or taps a common question). Sakh
 | 1. Private details | Anything like a PIN, OTP, account or ID number → a fixed warning. Nothing is kept or sent |
 | 2. Approved answers | 12 questions (profit, pricing, costs, customer credit, stock, saving, home and shop money, loan interest, total to repay, what to ask a lender, warning signs, "should I take a loan?"). Work offline |
 | 3. Off-topic | Health, legal, family, politics → "please ask your coordinator", flagged for follow-up |
-| 4. AI (optional) | Only for unmatched questions, only when the server has `ANTHROPIC_API_KEY` and the phone is online. The answer must pass the guards in `shared/askGuards.mjs` on the server AND in the browser |
+| 4. AI (optional) | Only for unmatched questions, only when the server has `ANTHROPIC_API_KEY` and the device is online. The answer must pass the guards in `shared/askGuards.mjs` on the server AND in the browser |
 | 5. Otherwise | "Your coordinator will follow up", flagged |
 
 **Loans: explain, never advise.** Sakhi explains interest, lists questions to ask and warning signs, and shows an exact **loan calculator** (interest on the full amount every month: ₹10,000 at ₹2 per ₹100 per month for 10 months = ₹2,000 interest, ₹12,000 total). It never says whether to take a loan or names a lender, bank, scheme or product: "Should I take a loan?" gets three things to think about and "talk to your coordinator", and is flagged for follow-up.
@@ -98,14 +98,14 @@ A Didi asks by voice (or the coordinator types, or taps a common question). Sakh
 
 | Section | What she can record | Where it is saved |
 |---|---|---|
-| Topics | 👍 Understood / 🔁 Needs practice per topic (tap again to clear), shown next to what the app measured from her answers | `hisaab.lite.didi.v1` on the phone |
+| Topics | 👍 Understood / 🔁 Needs practice per topic (tap again to clear), shown next to what the app measured from her answers | `hisaab.lite.didi.v1` on the device |
 | Problems she raised | Add a problem type from the same list as the session (or "something else"). Type only | `hisaab.lite.didi.v1` |
 | Weekly challenge | Give an approved challenge; record how it went (Yes / A little / Not yet) | Her learner record (existing challenge engine) |
 | Notes | Tap categories (understood, needs practice, language or app difficulty, couldn't do the challenge, other) + an optional short note (max 140 characters). Notes with phone, account or ID numbers are refused | Her learner record (existing note engine) |
 
 Tests: 752 unit + screen tests; browser suite 62 / 62 (adds: new session at 360 px, own session skips attendance, Didi page edits survive a reload, no overflow in en / te / ta, controls ≥ 44 px). Coordinator marks do not change the app's own measured level; both are shown.
 
-**Add a Didi (added 2026-11-27).** "➕ Add a Didi" on each group card (and on the New session screen) opens a short form: first name or nickname, group, the language she speaks, her business (defaults to the group's). Names with digits or anything that looks like a phone, account or ID number are refused. She gets the next code (DL-11, DL-12, …), appears in her group, can be marked present, and has her own page. Stored only on this phone (`hisaab.lite.members.v1` + her learner record). "Reset demo data" (with confirmation) removes added Didis too. Not yet possible: editing or removing one Didi, or moving her to another group.
+**Add a Didi (added 2026-11-27).** "➕ Add a Didi" on each group card (and on the New session screen) opens a short form: first name or nickname, group, the language she speaks, her business (defaults to the group's). Names with digits or anything that looks like a phone, account or ID number are refused. She gets the next code (DL-11, DL-12, …), appears in her group, can be marked present, and has her own page. Stored only on this device (`hisaab.lite.members.v1` + her learner record). "Reset demo data" (with confirmation) removes added Didis too. Not yet possible: editing or removing one Didi, or moving her to another group.
 
 ## 5c. Voice on every question, and tap-to-hear (added 2026-11-27)
 
@@ -143,7 +143,7 @@ v1's browser suites started from the learner onboarding and were removed from th
 ## 7. Next steps
 
 1. Call with The/Nudge: replace the problem list and actions; confirm group size, languages, topic order.
-2. Let coordinators add Didis and groups on the phone.
+2. Let coordinators add Didis and groups on the device.
 3. Try one session with one coordinator before December 11 if possible; note where she gets stuck.
 4. Record lesson audio for offline use; test real speech recognition in Hindi and Telugu.
 5. Get The/Nudge sign-off on the Ask answers (especially loans); review real AI answers before turning the key on.
