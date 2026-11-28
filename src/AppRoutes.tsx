@@ -3,7 +3,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { LessonRoute } from './learning/ui/LessonExperience'
 import { MoneyTool, PriceTool } from './helper/screens'
-import { DidiScreen, LiteHome, SessionScreen, ToolsScreen } from './lite/screens'
+import { LiteHome, SessionScreen, ToolsScreen } from './lite/screens'
+import { DidiScreen, NewSessionScreen } from './lite/coach'
 import { AskScreen } from './ask/AskPanel'
 
 export function AppRoutes() {
@@ -12,6 +13,7 @@ export function AppRoutes() {
       <Route path="/" element={<Navigate to="/home" replace />} />
       <Route path="/home" element={<LiteHome />} />
       <Route path="/didi/:id" element={<DidiScreen />} />
+      <Route path="/new-session" element={<NewSessionScreen />} />
       <Route path="/session/:groupId" element={<SessionScreen />} />
       <Route path="/session/:groupId/one/:learnerId" element={<SessionScreen />} />
       <Route path="/ask" element={<AskScreen />} />

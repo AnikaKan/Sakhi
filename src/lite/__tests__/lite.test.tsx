@@ -9,8 +9,10 @@ import { AppStateProvider, useApp } from '../../state/AppState'
 import { MemoryStore } from '../../assessment/storage'
 import { SpeechProvider } from '../../speech/SpeechContext'
 import { flush, RecognitionHarness, SynthHarness, V } from '../../speech/__tests__/fakes'
-import { DidiScreen, LiteHome, SessionScreen, ToolsScreen } from '../screens'
-import { GROUPS, PROBLEM_TYPES, SESSIONS_KEY, loadSessions, matchProblem, nextTopic, summarize, type LiteSession } from '../model'
+import { LiteHome, SessionScreen, ToolsScreen } from '../screens'
+import { DidiScreen, NewSessionScreen } from '../coach'
+import { GROUPS, PROBLEM_TYPES, SESSIONS_KEY, commonBusiness, groupForSession, loadSessions, matchProblem, nextTopic, suggestTopic, summarize, type LiteSession } from '../model'
+import { DIDI_KEY, loadDidiData } from '../didiData'
 import { LITE_EN, LITE_HI, LITE_TE } from '../../i18n/liteStrings'
 import { BN_STRINGS } from '../../i18n/bnStrings'
 import { TA_STRINGS } from '../../i18n/taStrings'
@@ -69,6 +71,14 @@ describe('model (deterministic)', () => {
     expect(s.groupAnswers).toEqual({ correct: 1, answered: 1 })
     expect(s.needHelp).toEqual(['DL-07'])
   })
+  it('own sessions: business for examples, suggested topic, and the session’s group', () => {
+    expect(commonBusiness(['tea', 'vegetable', 'tea'])).toBe('tea')
+    expect(commonBusiness(['grocery', 'vegetable'])).toBe('grocery') // tie → first chosen
+    expect(suggestTopic((c) => c === 'customer_credit')).toBe('customer_credit')
+    expect(suggestTopic(() => false)).toBe('revenue_vs_profit')
+    expect(groupForSession(base({ groupId: 'C-4', custom: { learnerIds: ['DL-02', 'DL-03'], business: 'tea' } }))).toEqual({ id: 'C-4', business: 'tea', learnerIds: ['DL-02', 'DL-03'] })
+    expect(groupForSession(base({ groupId: 'G2' }))?.id).toBe('G2')
+  })
   it('every group member is a demo learner id; every problem type links a topic and has en/hi/te keywords', () => {
     for (const g of GROUPS) for (const id of g.learnerIds) expect(id).toMatch(/^DL-\d{2}$/)
     for (const p of PROBLEM_TYPES) for (const l of ['en', 'hi', 'te', 'bn', 'ta'] as const) expect(p.keywords[l].length).toBeGreaterThan(0)
@@ -110,6 +120,7 @@ function Shell({ at }: { at: string }) {
           <Routes>
             <Route path="/home" element={<LiteHome />} />
             <Route path="/didi/:id" element={<DidiScreen />} />
+            <Route path="/new-session" element={<NewSessionScreen />} />
             <Route path="/session/:groupId" element={<SessionScreen />} />
             <Route path="/session/:groupId/one/:learnerId" element={<SessionScreen />} />
             <Route path="/tools" element={<ToolsScreen />} />
@@ -268,6 +279,78 @@ describe('coordinator screens', () => {
     const before = app.progressOf('DL-09')!.practice.correct
     await click(document.querySelector('[data-outcome="correct"]')!)
     expect(app.progressOf('DL-09')!.practice.correct).toBe(before + 1)
+  })
+
+  it('new session with any Didis: pick from different groups, start, answers saved to each, resumable from home', async () => {
+    const first = render(<Shell at="/home" />)
+    await click(id('own-new-button'))
+    expect(path).toBe('/new-session')
+    expect((id('own-start') as HTMLButtonElement).disabled).toBe(true)
+    await click(id('own-pick-DL-02')) // Tuesday group
+    await click(id('own-pick-DL-03')) // Thursday group
+    expect(id('own-start').textContent).toContain('2 Didis')
+    expect(id('own-topic').dataset.topic).toBeTruthy()
+    await click(id('own-topic-customer_credit'))
+    await click(id('own-start'))
+    expect(path).toMatch(/^\/session\/C-\d+$/)
+    expect(step()).toBe('checkin') // attendance already known
+    expect(id('lite-session').dataset.mode).toBe('group')
+    await next()
+    expect(id('session-topic').dataset.topic).toBe('customer_credit')
+    await next()
+    const before = app.progressOf('DL-03')!.practice.total
+    await click(id('who-DL-03'))
+    await click(document.querySelector('[data-testid^="opt-"]')!)
+    expect(app.progressOf('DL-03')!.practice.total).toBe(before + 1)
+    first.unmount()
+    const second = render(<Shell at="/home" />)
+    const cont = document.querySelector('[data-testid^="own-continue-C-"]')!
+    expect(cont.textContent).toContain('Saraswathi')
+    await click(cont)
+    expect(step()).toBe('practise')
+    while (step() !== 'summary') await next()
+    await click(id('session-finish'))
+    second.unmount()
+    render(<Shell at="/home" />)
+    expect(screen.queryByTestId('own-open')).toBeNull()
+    expect(loadSessions(store).find((x) => x.custom)).toMatchObject({ attendees: ['DL-02', 'DL-03'], topic: 'customer_credit' })
+  })
+
+  it('a Didi’s page: the coordinator marks topics, adds a problem, gives and checks a challenge, and writes notes', async () => {
+    render(<Shell at="/didi/DL-08" />)
+    // Topic marks (toggle on, switch, toggle off)
+    await click(id('mark-business_expenses-understood'))
+    expect(id('topic-row-business_expenses').dataset.mark).toBe('understood')
+    await click(id('mark-business_expenses-practice'))
+    expect(id('topic-row-business_expenses').dataset.mark).toBe('practice')
+    await click(id('mark-business_expenses-practice'))
+    expect(id('topic-row-business_expenses').dataset.mark).toBe('')
+    await click(id('mark-revenue_vs_profit-understood'))
+    // Problem (type only)
+    await click(id('add-problem'))
+    await click(id('add-problem-stock'))
+    expect(id('didi-problems').textContent).toContain('Stock runs out')
+    expect(loadDidiData(store)).toMatchObject({ marks: [expect.objectContaining({ learnerId: 'DL-08', topic: 'revenue_vs_profit', mark: 'understood' })], problems: [expect.objectContaining({ learnerId: 'DL-08', problemId: 'stock' })] })
+    // Challenge: give, then record how it went
+    expect(id('didi-screen').textContent).toContain('No challenge yet')
+    await click(id('give-challenge'))
+    await click(id('give-rvp.main'))
+    expect(id('didi-challenge').dataset.status).toBe('assigned')
+    expect(app.progressOf('DL-08')!.activeChallenge?.challengeId).toBe('rvp.main')
+    await click(id('didi-ci-done'))
+    expect(id('didi-challenge').dataset.status).toBe('done')
+    // Notes: saved to her record; personal numbers refused
+    await click(id('note-cat-needsPractice'))
+    fireEvent.change(id('note-text'), { target: { value: 'Prefers pictures to numbers' } })
+    await click(id('note-save'))
+    expect(id('note-msg').dataset.kind).toBe('saved')
+    expect(id('didi-notes').textContent).toContain('Prefers pictures to numbers')
+    fireEvent.change(id('note-text'), { target: { value: 'Her number is 98765 43210' } })
+    await click(id('note-save'))
+    expect(id('note-msg').dataset.kind).toBe('personal')
+    expect(id('didi-notes').textContent).not.toContain('98765')
+    expect(JSON.stringify((store.keys?.() ?? []).map((k) => store.getItem(k)))).not.toContain('98765')
+    expect(store.getItem(DIDI_KEY)).toBeTruthy()
   })
 
   it('works in Bengali and Tamil', async () => {

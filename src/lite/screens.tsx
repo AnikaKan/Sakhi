@@ -23,13 +23,12 @@ import {
   PROBLEMS_BY_ID,
   STEP_MINUTES,
   TOPIC_ORDER,
-  groupOf,
+  groupForSession,
   loadSessions,
   matchProblem,
   newSession,
   nextTopic,
   openSessionOf,
-  problemsOf,
   saveSessions,
   stepsFor,
   summarize,
@@ -39,10 +38,10 @@ import {
 } from './model'
 
 const inr = (n: number) => '₹' + new Intl.NumberFormat('en-IN').format(n)
-const STATUS_DOT = { followUp: 'bg-clay', needsPractice: 'bg-marigold', doingWell: 'bg-leaf' } as const
+export const STATUS_DOT = { followUp: 'bg-clay', needsPractice: 'bg-marigold', doingWell: 'bg-leaf' } as const
 
 /** Sessions kept on this phone (localStorage via the app's store). */
-function useSessions() {
+export function useSessions() {
   const { store } = useApp()
   const [sessions, setSessions] = useState<LiteSession[]>(() => loadSessions(store))
   const save = (next: LiteSession[]) => {
@@ -52,12 +51,12 @@ function useSessions() {
   return { sessions, save, reload: () => setSessions(loadSessions(store)) }
 }
 
-function useT() {
+export function useT() {
   const { t } = useApp()
   return (k: string, v?: Record<string, string | number>) => t(k as StringKey, v)
 }
 
-function SectionTitle({ children }: { children: ReactNode }) {
+export function SectionTitle({ children }: { children: ReactNode }) {
   return <h2 className="mb-2 mt-5 text-base font-bold text-muted">{children}</h2>
 }
 
@@ -65,14 +64,33 @@ function SectionTitle({ children }: { children: ReactNode }) {
 
 export function LiteHome() {
   const t = useT()
-  const { lang, resetDemo } = useApp()
+  const { lang, resetDemo, learners } = useApp()
+  const navigate = useNavigate()
   const { sessions, reload } = useSessions()
   const [confirm, setConfirm] = useState(false)
+  const ownOpen = sessions.filter((x) => x.custom && !x.completedAt)
   return (
     <ScreenShell nav>
       <div data-testid="lite-home">
         <h1 className="text-[26px] font-bold leading-tight">{t('lite.homeTitle')}</h1>
         <p className="mt-1 text-lg text-muted">{t('lite.homeSub')}</p>
+        <button data-testid="own-new-button" onClick={() => navigate('/new-session')} className="mt-4 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full bg-white px-5 text-lg font-bold text-brand ring-2 ring-brand/40">
+          ➕ {t('lite.own.new')}
+        </button>
+        <p className="mt-1 text-center text-sm text-muted">{t('lite.own.newSub')}</p>
+        {ownOpen.length > 0 && (
+          <div className="mt-4 space-y-2" data-testid="own-open">
+            <h2 className="text-base font-bold text-muted">{t('lite.own.openTitle')}</h2>
+            {ownOpen.map((x) => (
+              <button key={x.id} data-testid={`own-continue-${x.groupId}`} onClick={() => navigate(`/session/${x.groupId}`)} className="flex min-h-[56px] w-full items-center justify-between gap-2 rounded-2xl bg-white px-4 py-2 text-left ring-1 ring-line">
+                <span className="text-base">
+                  <span className="font-bold">{t(`lite.topic.${x.topic}`)}</span> · {x.attendees.map((id) => learners.find((l) => l.learnerId === id)?.alias[lang] ?? id).join(', ')}
+                </span>
+                <span className="shrink-0 text-sm font-bold text-brand">{t('lite.continueGroup')} →</span>
+              </button>
+            ))}
+          </div>
+        )}
         <div className="mt-4 space-y-4">
           {GROUPS.map((g) => (
             <GroupCard key={g.id} g={g} sessions={sessions} />
@@ -160,83 +178,7 @@ function GroupCard({ g, sessions }: { g: Group; sessions: LiteSession[] }) {
   )
 }
 
-// ── A Didi's page ────────────────────────────────────────────────────
-
-export function DidiScreen() {
-  const t = useT()
-  const { id = '' } = useParams()
-  const { lang, learners, coachSummaryOf, progressOf } = useApp()
-  const navigate = useNavigate()
-  const { sessions } = useSessions()
-  const p = learners.find((l) => l.learnerId === id)
-  const g = groupOf(id)
-  if (!p || !g) return <ScreenShell back="/home">{null}</ScreenShell>
-  const s = coachSummaryOf(id)!
-  const v = progressOf(id)!
-  const problems = problemsOf(sessions, id)
-  const ch = s.challenge.last
-  const open = openSessionOf(sessions, g.id, 'one', id)
-  return (
-    <ScreenShell back="/home" title={p.alias[lang]}>
-      <div data-testid="didi-screen" data-learner={id}>
-        <div className="flex items-center gap-2">
-          <span className={`h-3 w-3 rounded-full ${STATUS_DOT[s.status]}`} aria-hidden />
-          <span className="text-lg font-bold" data-testid="didi-status">
-            {t(`lite.status.${s.status}`)}
-          </span>
-        </div>
-        <p className="mt-1 text-base text-muted">
-          {t('lite.didi.group')}: {t(`lite.group.${g.id}`)} · {BUSINESS_WORDS[lang][p.business].stall}
-        </p>
-
-        <SectionTitle>{t('lite.didi.topics')}</SectionTitle>
-        <ul className="divide-y divide-line rounded-2xl bg-white ring-1 ring-line">
-          {TOPIC_ORDER.map((c) => (
-            <li key={c} className="flex items-center justify-between gap-2 px-4 py-2.5">
-              <span className="text-base">{t(`lite.topic.${c}`)}</span>
-              <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-sm font-semibold ${v.concepts[c].needsPractice ? 'bg-marigold-soft text-[#7A4A0E]' : 'bg-paper text-muted'}`}>
-                {t(`lite.topicLevel.${v.concepts[c].level}`)}
-              </span>
-            </li>
-          ))}
-        </ul>
-
-        <SectionTitle>{t('lite.didi.problems')}</SectionTitle>
-        {problems.length ? (
-          <ul className="space-y-1.5" data-testid="didi-problems">
-            {problems.map((x, i) => (
-              <li key={i} className="rounded-xl bg-white px-3 py-2 text-base ring-1 ring-line">
-                {x.problemId ? `${PROBLEMS_BY_ID[x.problemId].emoji} ${t(`lite.p.${x.problemId}`)}` : `❓ ${t('lite.pb.other')}`}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-base text-muted">{t('lite.didi.noProblems')}</p>
-        )}
-
-        <SectionTitle>{t('lite.didi.challenge')}</SectionTitle>
-        {ch ? (
-          <div className="rounded-2xl bg-white p-3 ring-1 ring-line">
-            <p className="text-base leading-relaxed" lang={lang}>
-              {challengeWording(ch.challengeId, lang, p.business)}
-            </p>
-            <p className="mt-1 text-sm font-semibold text-muted">{ch.status === 'assigned' ? '⏳' : ch.status === 'done' ? `✅ ${t('lite.ci.done')}` : ch.status === 'partly' ? `🌗 ${t('lite.ci.partly')}` : `⏳ ${t('lite.ci.notYet')}`}</p>
-          </div>
-        ) : (
-          <p className="text-base text-muted">{t('lite.didi.noChallenge')}</p>
-        )}
-
-        <button
-          data-testid="didi-one"
-          onClick={() => navigate(`/session/${g.id}/one/${id}`)}
-          className="mt-6 flex min-h-[56px] w-full items-center justify-center rounded-full bg-brand px-5 text-lg font-bold text-white"
-        >
-          {open ? t('lite.didi.continueOne') : t('lite.didi.one')}
-        </button>
-      </div>
-    </ScreenShell>
-  )
-}
+// A Didi's page and the coordinator's own sessions: see ./coach.tsx
 
 // ── Tools ────────────────────────────────────────────────────────────
 
@@ -264,14 +206,15 @@ export function SessionScreen() {
   const { lang, learners, now } = useApp()
   const navigate = useNavigate()
   const { sessions, save } = useSessions()
-  const group = GROUPS.find((g) => g.id === groupId)
+  const custom = groupId.startsWith('C-')
+  const group = GROUPS.find((g) => g.id === groupId) ?? groupForSession(sessions.find((x) => x.groupId === groupId))
   const mode: 'group' | 'one' = learnerId ? 'one' : 'group'
   const created = useRef(false)
   const session = group ? openSessionOf(sessions, group.id, mode, learnerId) : undefined
   const [finishedId, setFinishedId] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!group || session || created.current || finishedId) return
+    if (!group || custom || session || created.current || finishedId) return // own sessions are created on the New session screen
     created.current = true
     save([...sessions, newSession({ sessions, group, mode, learnerId, now: now() })])
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -282,10 +225,10 @@ export function SessionScreen() {
   if (!group || !s) return <ScreenShell back="/home">{null}</ScreenShell>
 
   const update = (patch: Partial<LiteSession>) => save(sessions.map((x) => (x.id === s.id ? { ...x, ...patch } : x)))
-  const steps = stepsFor(s.mode)
+  const steps = stepsFor(s.mode, !!s.custom)
   const idx = steps.indexOf(s.step)
   const didi = (id: string) => learners.find((l) => l.learnerId === id)
-  const title = s.mode === 'one' ? t('lite.sessionOne', { name: didi(s.attendees[0])?.alias[lang] ?? '' }) : t(`lite.group.${group.id}`)
+  const title = s.mode === 'one' ? t('lite.sessionOne', { name: didi(s.attendees[0])?.alias[lang] ?? '' }) : s.custom ? t('lite.own.title', { n: s.attendees.length }) : t(`lite.group.${group.id}`)
   const canNext = !(s.step === 'attendance' && s.attendees.length === 0)
 
   const footer =
@@ -350,7 +293,7 @@ export function SessionScreen() {
 
 type StepProps = { s: LiteSession; update: (p: Partial<LiteSession>) => void }
 
-function DidiToggle({ id, on, onClick, testid }: { id: string; on: boolean; onClick: () => void; testid: string }) {
+export function DidiToggle({ id, on, onClick, testid }: { id: string; on: boolean; onClick: () => void; testid: string }) {
   const { lang, learners } = useApp()
   const p = learners.find((l) => l.learnerId === id)
   return (

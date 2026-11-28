@@ -187,6 +187,8 @@ export interface LiteSession {
   problems: LiteProblem[]
   challengeId: string | null
   completedAt: string | null
+  /** A session the coordinator put together with any Didis (not one of the fixed groups). */
+  custom?: { learnerIds: string[]; business: Business }
 }
 
 export const SESSIONS_KEY = 'hisaab.lite.sessions.v1'
@@ -223,8 +225,44 @@ export function newSession(o: { sessions: LiteSession[]; group: Group; mode: 'gr
   }
 }
 
-/** Steps shown for a mode: a one-to-one session needs no attendance. */
-export const stepsFor = (mode: 'group' | 'one'): LiteStep[] => (mode === 'one' ? LITE_STEPS.filter((s) => s !== 'attendance') : [...LITE_STEPS])
+/** Steps shown: a one-to-one session, or one where the coordinator already picked the Didis, needs no attendance. */
+export const stepsFor = (mode: 'group' | 'one', custom = false): LiteStep[] => (mode === 'one' || custom ? LITE_STEPS.filter((s) => s !== 'attendance') : [...LITE_STEPS])
+
+/** The group a session belongs to: a fixed group, or the coordinator's own selection. */
+export function groupForSession(s: LiteSession | undefined): Group | undefined {
+  if (!s) return undefined
+  return GROUPS.find((g) => g.id === s.groupId) ?? (s.custom ? { id: s.groupId, business: s.custom.business, learnerIds: s.custom.learnerIds } : undefined)
+}
+
+/** Most common business among the chosen Didis (ties: first chosen). Used for the examples in questions. */
+export function commonBusiness(businesses: Business[]): Business {
+  const count = (b: Business) => businesses.filter((x) => x === b).length
+  return businesses.reduce((best, b) => (count(b) > count(best) ? b : best), businesses[0] ?? 'vegetable')
+}
+
+/** A session with Didis the coordinator picked (from any group). Attendance is already known. */
+export function newCustomSession(o: { sessions: LiteSession[]; learnerIds: string[]; business: Business; topic: Concept; now: string }): LiteSession {
+  const n = o.sessions.length + 1
+  return {
+    id: `LS-${n}`,
+    groupId: `C-${n}`,
+    mode: 'group',
+    topic: o.topic,
+    step: 'checkin',
+    startedAt: o.now,
+    attendees: [...o.learnerIds],
+    answers: [],
+    problems: [],
+    challengeId: null,
+    completedAt: null,
+    custom: { learnerIds: [...o.learnerIds], business: o.business },
+  }
+}
+
+/** Suggested topic for chosen Didis: the first topic (in teaching order) that any of them still needs. */
+export function suggestTopic(needs: (topic: Concept) => boolean): Concept {
+  return TOPIC_ORDER.find(needs) ?? TOPIC_ORDER[0]
+}
 
 export interface SessionSummary {
   present: number
@@ -250,10 +288,9 @@ export function summarize(s: LiteSession): SessionSummary {
   }
 }
 
-/** Problem types a Didi has raised across sessions (types only, newest first). */
-export function problemsOf(sessions: LiteSession[], learnerId: string): { problemId: ProblemId | null; at: string }[] {
-  return sessions
-    .flatMap((s) => s.problems.filter((p) => p.learnerId === learnerId))
+/** Problem types a Didi has raised: in sessions, plus any the coordinator added on her page (types only, newest first). */
+export function problemsOf(sessions: LiteSession[], learnerId: string, extra: { learnerId: string; problemId: ProblemId | null; at: string }[] = []): { problemId: ProblemId | null; at: string }[] {
+  return [...sessions.flatMap((s) => s.problems.filter((p) => p.learnerId === learnerId)), ...extra.filter((p) => p.learnerId === learnerId)]
     .sort((a, b) => b.at.localeCompare(a.at))
     .map(({ problemId, at }) => ({ problemId, at }))
 }

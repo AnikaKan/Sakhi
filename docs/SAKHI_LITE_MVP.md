@@ -90,6 +90,21 @@ A Didi asks by voice (or the coordinator types, or taps a common question). Sakh
 
 **Placeholders:** all 12 approved answers are product-team drafts (labelled "Draft answers" in the app) pending The/Nudge approval and native review of hi / te. The loan content especially needs their sign-off.
 
+## 5b. Coordinator tools (added 2026-11-27)
+
+**New session with any Didis.** Home → "New session with any Didis": the coordinator taps Didis from any group (for example those who missed their meeting), sees a suggested topic (the first topic any of them still needs; she can change it) and starts. Attendance is skipped because she already picked them. Answers go to each Didi's own record. Unfinished own sessions are listed on Home under "Your own sessions" to continue. Examples in questions use the most common business among the chosen Didis.
+
+**Record on a Didi's page.** Tapping a Didi opens her page, where the coordinator can now also:
+
+| Section | What she can record | Where it is saved |
+|---|---|---|
+| Topics | 👍 Understood / 🔁 Needs practice per topic (tap again to clear), shown next to what the app measured from her answers | `hisaab.lite.didi.v1` on the phone |
+| Problems she raised | Add a problem type from the same list as the session (or "something else"). Type only | `hisaab.lite.didi.v1` |
+| Weekly challenge | Give an approved challenge; record how it went (Yes / A little / Not yet) | Her learner record (existing challenge engine) |
+| Notes | Tap categories (understood, needs practice, language or app difficulty, couldn't do the challenge, other) + an optional short note (max 140 characters). Notes with phone, account or ID numbers are refused | Her learner record (existing note engine) |
+
+Tests: 752 unit + screen tests; browser suite 62 / 62 (adds: new session at 360 px, own session skips attendance, Didi page edits survive a reload, no overflow in en / te / ta, controls ≥ 44 px). Coordinator marks do not change the app's own measured level; both are shown.
+
 ## 6. Tests (2026-11-26)
 
 | Check | Result |

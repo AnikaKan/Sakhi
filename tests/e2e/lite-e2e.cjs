@@ -147,6 +147,47 @@ require('fs').mkdirSync(`${SP}/shots`, { recursive: true })
     await ctx.close()
   }
 
+  // ── D. Coordinator: a session with any Didis, and recording on a Didi's page
+  {
+    const ctx = await b.newContext({ viewport: { width: 360, height: 780 } })
+    const p = await ctx.newPage()
+    p.on('pageerror', (e) => problems.push('D pageerror ' + e.message))
+    const tid = (t) => p.getByTestId(t)
+    await p.goto(BASE + '#/home')
+    await tid('own-new-button').click()
+    await tid('own-pick-DL-02').click()
+    await tid('own-pick-DL-09').click()
+    ok(!(await overflowOf(p)), 'New session: no overflow at 360 px')
+    ok((await smallTargets(p)).length === 0, `New session: every control ≥ 44 px (${JSON.stringify(await smallTargets(p))})`)
+    await p.screenshot({ path: `${SP}/shots/LITE-11-new-session.png`, fullPage: true })
+    await tid('own-start').click()
+    await p.waitForSelector('[data-testid=lite-session]')
+    ok((await tid('lite-session').getAttribute('data-step')) === 'checkin', 'Own session starts after attendance (Didis already picked)')
+    ok((await p.locator('header h1').innerText()).includes('2 Didis'), 'Own session header shows how many Didis')
+    await p.goto(BASE + '#/didi/DL-07')
+    await tid('mark-revenue_vs_profit-understood').click()
+    await tid('add-problem').click()
+    await tid('add-problem-credit').click()
+    await tid('give-challenge').click()
+    await tid('give-rvp.main').click()
+    await tid('note-cat-languageDifficulty').click()
+    await tid('note-text').fill('Answers faster when asked in Telugu')
+    await tid('note-save').click()
+    ok((await tid('note-msg').getAttribute('data-kind')) === 'saved', 'Didi page: note saved')
+    await p.reload()
+    await p.waitForSelector('[data-testid=didi-screen]')
+    ok((await tid('topic-row-revenue_vs_profit').getAttribute('data-mark')) === 'understood' && (await tid('didi-problems').innerText()).includes('Customers pay later') && (await tid('didi-challenge').getAttribute('data-status')) === 'assigned' && (await tid('didi-notes').innerText()).includes('Answers faster'), 'Didi page: mark, problem, challenge and note are still there after reload')
+    ok(!(await overflowOf(p)), 'Didi page: no overflow at 360 px (en)')
+    ok((await smallTargets(p)).length === 0, `Didi page: every control ≥ 44 px (${JSON.stringify(await smallTargets(p))})`)
+    await p.screenshot({ path: `${SP}/shots/LITE-12-didi-edit.png`, fullPage: true })
+    for (const native of ['తెలుగు', 'தமிழ்']) {
+      await tid('lang-button').click()
+      await p.getByRole('dialog').getByText(native).click()
+      ok(!(await overflowOf(p)), `Didi page: no overflow at 360 px (${native})`)
+    }
+    await ctx.close()
+  }
+
   // ── B. Simulated speech: a spoken problem
   {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 } })
