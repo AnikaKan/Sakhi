@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-26.
 **Status:** working prototype, tested in code and in a real browser. **Not yet tested with a field coordinator or Didis.**
-**Languages:** English, Hindi, Telugu, and (since 2026-11-27) Bengali and Tamil as developer drafts: see LANGUAGES_BENGALI_TAMIL.md. Assamese is a preview.
+**Languages:** English, Hindi, Telugu, and (since 2026-11-27) Bengali and Tamil as developer drafts: see LANGUAGES_BENGALI_TAMIL.md. Assamese was removed from the picker (2026-11-27).
 **Built from:** Sakhi v1 (commit 97ab017). v1 is unchanged in the `sakhi` folder.
 **Why:** The/Nudge's feedback (Sandhra, Himali; Nov 16–17): many Didis have no smartphone, network is limited, and the tool should respond to real business problems. See *Sakhi Lite: Product Brief*.
 

@@ -23,7 +23,7 @@
 | AI answers in Ask Sakhi (`/api/ask`) | Allowed, with Bengali script check | Allowed, with Tamil script check |
 | AI lesson explanations / AI coach wording | **Off** (approved text shown): the server prompts and evals exist for en / hi / te only | **Off** |
 
-Assamese (অসমীয়া) stays "Coming soon": Sarvam has no Assamese voice (see the planning notes in chat / below).
+**Assamese was removed from the language picker on 2026-11-27.** The app now offers exactly five languages: English, Hindi, Telugu, Bengali, Tamil. If Assamese is added later, Microsoft Azure AI Speech lists Assamese voices and recognition (Sarvam has no Assamese voice).
 
 ## 2. Safety checks extended
 
