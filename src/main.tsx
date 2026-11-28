@@ -13,7 +13,7 @@ import '@fontsource/noto-sans-telugu/telugu-400.css'
 import '@fontsource/noto-sans-telugu/telugu-500.css'
 import '@fontsource/noto-sans-telugu/telugu-600.css'
 import '@fontsource/noto-sans-telugu/telugu-700.css'
-// Bengali (also used for the অসমীয়া preview) and Tamil: full weights.
+// Bengali and Tamil: full weights.
 import '@fontsource/noto-sans-bengali/bengali-400.css'
 import '@fontsource/noto-sans-bengali/bengali-500.css'
 import '@fontsource/noto-sans-bengali/bengali-600.css'

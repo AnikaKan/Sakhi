@@ -5,8 +5,6 @@ import { Check, ChevronLeft, Globe, WifiOff, X } from 'lucide-react'
 import { useApp } from '../state/AppState'
 import { LANGS } from '../i18n/strings'
 import { StepDots } from './ui'
-import { PREVIEW_LANGS, type PreviewLanguage } from '../i18n/previewLanguages'
-import { ComingSoon, PreviewLanguageSheet } from './PreviewLanguage'
 
 interface Props {
   title?: string
@@ -124,8 +122,6 @@ const ENGLISH_NAME: Record<string, string> = { en: 'English', hi: 'Hindi', te: '
 
 export function LanguageSheet({ onClose }: { onClose: () => void }) {
   const { t, lang, setLang } = useApp()
-  const [preview, setPreview] = useState<PreviewLanguage | null>(null)
-  if (preview) return <PreviewLanguageSheet language={preview} onClose={() => setPreview(null)} />
   return (
     <div className="absolute inset-0 z-20 flex flex-col justify-end bg-ink/40" onClick={onClose}>
       <div className="max-h-[90%] overflow-y-auto rounded-t-3xl bg-paper p-5 pb-6" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={t('language')}>
@@ -157,23 +153,6 @@ export function LanguageSheet({ onClose }: { onClose: () => void }) {
                 )}
               </span>
               {lang === l.code && <Check size={24} aria-hidden />}
-            </button>
-          ))}
-          {PREVIEW_LANGS.map((l) => (
-            <button
-              key={l.code}
-              lang={l.bcp47}
-              data-testid={`sheet-preview-${l.code}`}
-              onClick={() => setPreview(l)}
-              className="flex min-h-[60px] w-full items-center justify-between gap-2 rounded-2xl bg-white/60 px-4 py-2 text-2xl font-bold leading-normal text-muted ring-2 ring-line"
-            >
-              <span className="flex items-baseline gap-2">
-                <span>{l.native}</span>
-                <span lang="en" className="text-base font-semibold" data-testid={`sheet-english-${l.code}`}>
-                  {l.englishName}
-                </span>
-              </span>
-              <ComingSoon />
             </button>
           ))}
         </div>

@@ -89,7 +89,7 @@ describe('language selection (Sakhi Lite header)', () => {
     fireEvent.click(screen.getByTestId('lang-button'))
     const sheet = within(screen.getByRole('dialog'))
     for (const name of ['English', 'हिन्दी', 'తెలుగు', 'বাংলা', 'தமிழ்']) expect(sheet.getByText(name)).toBeTruthy()
-    for (const name of ['Hindi', 'Telugu', 'Bengali', 'Assamese', 'Tamil']) expect(sheet.getByText(name)).toBeTruthy() // English name, smaller, beside each
+    for (const name of ['Hindi', 'Telugu', 'Bengali', 'Tamil']) expect(sheet.getByText(name)).toBeTruthy() // English name, smaller, beside each
     expect(screen.queryByTestId('sheet-english-en')).toBeNull() // not repeated for English itself
     fireEvent.click(sheet.getByText('తెలుగు'))
     expect(app.lang).toBe('te')
@@ -100,17 +100,12 @@ describe('language selection (Sakhi Lite header)', () => {
     expect(screen.getByText('మీ గ్రూపులు')).toBeTruthy()
   })
 
-  it('অসমীয়া is still a "coming soon" preview and never changes the app language', async () => {
+  it('only the five working languages are offered: no "coming soon" languages', async () => {
     render(<Shell path="/home" />)
-    const before = app.lang
     fireEvent.click(screen.getByTestId('lang-button'))
-    fireEvent.click(screen.getByTestId('sheet-preview-as'))
-    const sheet = screen.getByTestId('preview-lang')
-    expect(sheet.dataset.lang).toBe('as')
-    expect(sheet.textContent).toContain('Coming soon')
-    fireEvent.click(screen.getByTestId('preview-back'))
-    expect(app.lang).toBe(before)
-    expect(screen.queryByTestId('sheet-preview-bn')).toBeNull()
+    expect(within(screen.getByRole('dialog')).getAllByRole('button').filter((b) => b.getAttribute('lang')).map((b) => b.getAttribute('lang'))).toEqual(['en-IN', 'hi-IN', 'te-IN', 'bn-IN', 'ta-IN'])
+    expect(screen.queryByText('অসমীয়া')).toBeNull()
+    expect(screen.queryByText('Coming soon')).toBeNull()
   })
 
   it('Bengali and Tamil switch the app language and its screens', async () => {
