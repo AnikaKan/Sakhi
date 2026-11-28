@@ -21,6 +21,8 @@ import {
   commonBusiness,
   groupOf,
   newCustomSession,
+  checkSessionName,
+  SESSION_NAME_MAX,
   openSessionOf,
   problemsOf,
   suggestTopic,
@@ -60,6 +62,8 @@ export function NewSessionScreen() {
   const groups = useGroups();
   const [picked, setPicked] = useState<string[]>([]);
   const [topic, setTopic] = useState<SessionTopic | null>(null);
+  const [sessionName, setSessionName] = useState("");
+  const nameCheck = checkSessionName(sessionName);
   const approved = useApprovedLessons();
   const topicTitle = useTopicTitle();
   const name = (id: string) =>
@@ -86,6 +90,7 @@ export function NewSessionScreen() {
       business,
       topic: chosenTopic,
       now: now(),
+      ...(nameCheck.ok && nameCheck.name ? { name: nameCheck.name } : {}),
     });
     save([...sessions, s]);
     navigate(`/session/${s.groupId}`);
@@ -98,7 +103,7 @@ export function NewSessionScreen() {
       footer={
         <button
           data-testid="own-start"
-          disabled={!picked.length}
+          disabled={!picked.length || !nameCheck.ok}
           onClick={start}
           className="min-h-[56px] w-full rounded-full bg-brand px-5 text-lg font-bold text-white disabled:bg-disabled disabled:text-disabled-ink"
         >
@@ -109,6 +114,28 @@ export function NewSessionScreen() {
       }
     >
       <div data-testid="own-new" className="space-y-5">
+        <div className="max-w-xl">
+          <label htmlFor="own-name" className="text-base font-bold">
+            🏷️ {t("lite.own.nameLabel")}
+          </label>
+          <input
+            id="own-name"
+            data-testid="own-name"
+            value={sessionName}
+            maxLength={SESSION_NAME_MAX + 10}
+            onChange={(e) => setSessionName(e.target.value)}
+            placeholder={t("lite.own.namePlaceholder")}
+            lang={lang}
+            className="mt-1 min-h-[52px] w-full rounded-xl bg-white px-4 text-lg ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-brand"
+          />
+          {nameCheck.ok ? (
+            <p className="mt-1 text-sm text-muted">{t("lite.own.nameHint")}</p>
+          ) : (
+            <p className="mt-1 text-sm font-semibold text-clay" role="status" data-testid="own-name-error">
+              {t(nameCheck.reason === "long" ? "lite.own.nameLong" : "lite.own.namePrivate", { max: SESSION_NAME_MAX })}
+            </p>
+          )}
+        </div>
         <p className="text-lg">{t("lite.own.sub")}</p>
         <div className="grid gap-5 md:grid-cols-3">
           {groups.map((g) => (

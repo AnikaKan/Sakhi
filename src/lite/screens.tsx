@@ -102,6 +102,11 @@ export function LiteHome() {
             {ownOpen.map((x) => (
               <button key={x.id} data-testid={`own-continue-${x.groupId}`} onClick={() => navigate(`/session/${x.groupId}`)} className="flex min-h-[56px] w-full items-center justify-between gap-2 rounded-2xl bg-white px-4 py-2 text-left ring-1 ring-line">
                 <span className="text-base">
+                  {x.custom?.name && (
+                    <span className="block font-bold" data-testid={`own-name-${x.groupId}`}>
+                      {x.custom.name}
+                    </span>
+                  )}
                   <span className="font-bold">{topicTitle(x.topic)}</span> · {x.attendees.map((id) => learners.find((l) => l.learnerId === id)?.alias[lang] ?? id).join(', ')}
                 </span>
                 <span className="shrink-0 text-sm font-bold text-brand">{t('lite.continueGroup')} →</span>
@@ -260,7 +265,7 @@ export function SessionScreen() {
   const steps = stepsFor(s.mode, !!s.custom)
   const idx = steps.indexOf(s.step)
   const didi = (id: string) => learners.find((l) => l.learnerId === id)
-  const title = s.mode === 'one' ? t('lite.sessionOne', { name: didi(s.attendees[0])?.alias[lang] ?? '' }) : s.custom ? t('lite.own.title', { n: s.attendees.length }) : t(`lite.group.${group.id}`)
+  const title = s.mode === 'one' ? t('lite.sessionOne', { name: didi(s.attendees[0])?.alias[lang] ?? '' }) : s.custom ? s.custom.name || t('lite.own.title', { n: s.attendees.length }) : t(`lite.group.${group.id}`)
   const canNext = !(s.step === 'attendance' && s.attendees.length === 0)
 
   const footer =

@@ -12,7 +12,7 @@ import { flush, RecognitionHarness, SynthHarness, V } from '../../speech/__tests
 import { LiteHome, SessionScreen, ToolsScreen } from '../screens'
 import { AddDidiScreen, DidiScreen, NewSessionScreen } from '../coach'
 import { checkName, groupsWith, loadMembers, nextLearnerId } from '../members'
-import { GROUPS, PROBLEM_TYPES, SESSIONS_KEY, commonBusiness, groupForSession, loadSessions, matchProblem, nextTopic, suggestTopic, summarize, type LiteSession } from '../model'
+import { GROUPS, PROBLEM_TYPES, SESSIONS_KEY, checkSessionName, commonBusiness, groupForSession, loadSessions, matchProblem, nextTopic, suggestTopic, summarize, type LiteSession } from '../model'
 import { DIDI_KEY, loadDidiData } from '../didiData'
 import { LITE_EN, LITE_HI, LITE_TE } from '../../i18n/liteStrings'
 import { BN_STRINGS } from '../../i18n/bnStrings'
@@ -328,6 +328,33 @@ describe('coordinator screens', () => {
     render(<Shell at="/home" />)
     expect(screen.queryByTestId('own-open')).toBeNull()
     expect(loadSessions(store).find((x) => x.custom)).toMatchObject({ attendees: ['DL-02', 'DL-03'], topic: 'customer_credit' })
+  })
+
+  it('a new session can be given a name; it shows on Home and as the session title; phone-like names are refused', async () => {
+    render(<Shell at="/new-session" />)
+    await click(id('own-pick-DL-02'))
+    await act(async () => {
+      fireEvent.change(id('own-name'), { target: { value: 'Call me on 9876543210' } })
+    })
+    expect(id('own-name-error').textContent).toMatch(/phone, account or ID/)
+    expect((id('own-start') as HTMLButtonElement).disabled).toBe(true)
+    await act(async () => {
+      fireEvent.change(id('own-name'), { target: { value: '  Tuesday group ·  Ward 3 ' } })
+    })
+    expect(screen.queryByTestId('own-name-error')).toBeNull()
+    await click(id('own-start'))
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Tuesday group · Ward 3')
+    expect(loadSessions(store)[0].custom?.name).toBe('Tuesday group · Ward 3')
+    cleanup()
+    render(<Shell at="/home" />)
+    expect(document.querySelector('[data-testid^="own-name-C-"]')!.textContent).toBe('Tuesday group · Ward 3')
+  })
+
+  it('session names: ward numbers are fine; long numbers and very long names are not', () => {
+    expect(checkSessionName('Ward 12 · Monday')).toEqual({ ok: true, name: 'Ward 12 · Monday' })
+    expect(checkSessionName('')).toEqual({ ok: true, name: '' })
+    expect(checkSessionName('Group 2026')).toMatchObject({ ok: false, reason: 'private' })
+    expect(checkSessionName('x'.repeat(41))).toMatchObject({ ok: false, reason: 'long' })
   })
 
   it('a Didi’s page: the coordinator marks topics, adds a problem, gives and checks a challenge, and writes notes', async () => {

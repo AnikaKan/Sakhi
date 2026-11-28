@@ -92,7 +92,7 @@ A Didi asks by voice (or the coordinator types, or taps a common question). Sakh
 
 ## 5b. Coordinator tools (added 2026-11-27)
 
-**New session with any Didis.** Home → "New session with any Didis": the coordinator taps Didis from any group (for example those who missed their meeting), sees a suggested topic (the first topic any of them still needs; she can change it) and starts. Attendance is skipped because she already picked them. Answers go to each Didi's own record. Unfinished own sessions are listed on Home under "Your own sessions" to continue. Examples in questions use the most common business among the chosen Didis.
+**New session with any Didis.** Home → "New session with any Didis": the coordinator taps Didis from any group (for example those who missed their meeting), sees a suggested topic (the first topic any of them still needs; she can change it) and starts. Attendance is skipped because she already picked them. Answers go to each Didi's own record. Unfinished own sessions are listed on Home under "Your own sessions" to continue. The coordinator can give the session an optional **name** (for example "Tuesday group · Ward 3", up to 40 letters); it becomes the session's title and shows on Home. Short numbers like a ward are fine; anything that looks like a phone, account or ID number is refused (added 2026-11-28). Examples in questions use the most common business among the chosen Didis.
 
 **Record on a Didi's page.** Tapping a Didi opens her page, where the coordinator can now also:
 

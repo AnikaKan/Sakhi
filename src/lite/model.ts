@@ -11,6 +11,7 @@ import type { Business } from '../lib/calc'
 import type { Concept } from '../assessment/types'
 import type { KeyValueStore } from '../assessment/storage'
 import type { AnswerOutcome } from '../progress/types'
+import { detectSensitiveInput } from '../../shared/aiGuards.mjs'
 
 // ── Groups (fictional) ───────────────────────────────────────────────
 
@@ -190,7 +191,7 @@ export interface LiteSession {
   challengeId: string | null
   completedAt: string | null
   /** A session the coordinator put together with any Didis (not one of the fixed groups). */
-  custom?: { learnerIds: string[]; business: Business }
+  custom?: { learnerIds: string[]; business: Business; name?: string }
 }
 
 export const SESSIONS_KEY = 'hisaab.lite.sessions.v1'
@@ -243,7 +244,17 @@ export function commonBusiness(businesses: Business[]): Business {
 }
 
 /** A session with Didis the coordinator picked (from any group). Attendance is already known. */
-export function newCustomSession(o: { sessions: LiteSession[]; learnerIds: string[]; business: Business; topic: SessionTopic; now: string }): LiteSession {
+export const SESSION_NAME_MAX = 40
+/** An optional name for an own session ("Tuesday group · Ward 3"). Short numbers like a ward are fine;
+ *  anything that looks like a phone, account or ID number is refused. */
+export function checkSessionName(raw: string): { ok: true; name: string } | { ok: false; reason: 'long' | 'private' } {
+  const name = raw.replace(/\s+/g, ' ').trim()
+  if (name.length > SESSION_NAME_MAX) return { ok: false, reason: 'long' }
+  if (detectSensitiveInput(name) || /[\d०-९౦-౯০-৯௦-௯]{4,}/.test(name)) return { ok: false, reason: 'private' }
+  return { ok: true, name }
+}
+
+export function newCustomSession(o: { sessions: LiteSession[]; learnerIds: string[]; business: Business; topic: SessionTopic; now: string; name?: string }): LiteSession {
   const n = o.sessions.length + 1
   return {
     id: `LS-${n}`,
@@ -257,7 +268,7 @@ export function newCustomSession(o: { sessions: LiteSession[]; learnerIds: strin
     problems: [],
     challengeId: null,
     completedAt: null,
-    custom: { learnerIds: [...o.learnerIds], business: o.business },
+    custom: { learnerIds: [...o.learnerIds], business: o.business, ...(o.name ? { name: o.name } : {}) },
   }
 }
 
