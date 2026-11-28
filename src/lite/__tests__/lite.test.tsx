@@ -10,7 +10,8 @@ import { MemoryStore } from '../../assessment/storage'
 import { SpeechProvider } from '../../speech/SpeechContext'
 import { flush, RecognitionHarness, SynthHarness, V } from '../../speech/__tests__/fakes'
 import { LiteHome, SessionScreen, ToolsScreen } from '../screens'
-import { DidiScreen, NewSessionScreen } from '../coach'
+import { AddDidiScreen, DidiScreen, NewSessionScreen } from '../coach'
+import { checkName, groupsWith, loadMembers, nextLearnerId } from '../members'
 import { GROUPS, PROBLEM_TYPES, SESSIONS_KEY, commonBusiness, groupForSession, loadSessions, matchProblem, nextTopic, suggestTopic, summarize, type LiteSession } from '../model'
 import { DIDI_KEY, loadDidiData } from '../didiData'
 import { LITE_EN, LITE_HI, LITE_TE } from '../../i18n/liteStrings'
@@ -79,6 +80,17 @@ describe('model (deterministic)', () => {
     expect(groupForSession(base({ groupId: 'C-4', custom: { learnerIds: ['DL-02', 'DL-03'], business: 'tea' } }))).toEqual({ id: 'C-4', business: 'tea', learnerIds: ['DL-02', 'DL-03'] })
     expect(groupForSession(base({ groupId: 'G2' }))?.id).toBe('G2')
   })
+  it('adding Didis: names only, next free code, and groups include added members', () => {
+    expect(checkName('  Sita  Devi ')).toEqual({ ok: true, name: 'Sita Devi' })
+    expect(checkName('')).toMatchObject({ ok: false, reason: 'empty' })
+    expect(checkName('Sita 9876543210')).toMatchObject({ ok: false, reason: 'digits' })
+    expect(checkName('সীতা ৩')).toMatchObject({ ok: false, reason: 'digits' })
+    expect(checkName('x'.repeat(31))).toMatchObject({ ok: false, reason: 'long' })
+    expect(nextLearnerId([{ learnerId: 'DL-02' }, { learnerId: 'DL-10' }] as never)).toBe('DL-11')
+    const g = groupsWith([{ learnerId: 'DL-11', groupId: 'G2' }])
+    expect(g.find((x) => x.id === 'G2')!.learnerIds).toEqual(['DL-03', 'DL-05', 'DL-09', 'DL-11'])
+    expect(g.find((x) => x.id === 'G1')!.learnerIds).toEqual(GROUPS[0].learnerIds)
+  })
   it('every group member is a demo learner id; every problem type links a topic and has en/hi/te keywords', () => {
     for (const g of GROUPS) for (const id of g.learnerIds) expect(id).toMatch(/^DL-\d{2}$/)
     for (const p of PROBLEM_TYPES) for (const l of ['en', 'hi', 'te', 'bn', 'ta'] as const) expect(p.keywords[l].length).toBeGreaterThan(0)
@@ -121,6 +133,8 @@ function Shell({ at }: { at: string }) {
             <Route path="/home" element={<LiteHome />} />
             <Route path="/didi/:id" element={<DidiScreen />} />
             <Route path="/new-session" element={<NewSessionScreen />} />
+            <Route path="/add-didi" element={<AddDidiScreen />} />
+            <Route path="/add-didi/:groupId" element={<AddDidiScreen />} />
             <Route path="/session/:groupId" element={<SessionScreen />} />
             <Route path="/session/:groupId/one/:learnerId" element={<SessionScreen />} />
             <Route path="/tools" element={<ToolsScreen />} />
@@ -351,6 +365,29 @@ describe('coordinator screens', () => {
     expect(id('didi-notes').textContent).not.toContain('98765')
     expect(JSON.stringify((store.keys?.() ?? []).map((k) => store.getItem(k)))).not.toContain('98765')
     expect(store.getItem(DIDI_KEY)).toBeTruthy()
+  })
+
+  it('add a Didi from a group: she appears in the group, gets her own page, joins sessions; numbers in the name are refused', async () => {
+    const first = render(<Shell at="/home" />)
+    await click(id('add-didi-G2'))
+    expect(path).toBe('/add-didi/G2')
+    expect(id('add-group-G2').getAttribute('aria-pressed')).toBe('true')
+    expect(id('add-biz-tea').getAttribute('aria-pressed')).toBe('true') // the group's business by default
+    fireEvent.change(id('add-name'), { target: { value: 'Sita 98765' } })
+    await click(id('add-save'))
+    expect(id('add-error').dataset.reason).toBe('digits')
+    fireEvent.change(id('add-name'), { target: { value: 'Sita' } })
+    await click(id('add-lang-ta'))
+    await click(id('add-save'))
+    expect(path).toBe('/didi/DL-11')
+    expect(id('didi-screen').textContent).toContain('Thursday group')
+    const p = app.learners.find((l) => l.learnerId === 'DL-11')!
+    expect(p).toMatchObject({ language: 'ta', business: 'tea', isDemo: false })
+    expect(p.alias.en).toBe('Sita')
+    expect(loadMembers(store)).toEqual([{ learnerId: 'DL-11', groupId: 'G2' }])
+    first.unmount()
+    render(<Shell at="/session/G2" />)
+    expect(id('att-DL-11').textContent).toContain('Sita') // she can be marked present
   })
 
   it('works in Bengali and Tamil', async () => {

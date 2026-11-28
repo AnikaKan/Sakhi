@@ -188,6 +188,32 @@ require('fs').mkdirSync(`${SP}/shots`, { recursive: true })
     await ctx.close()
   }
 
+  // ── E. Add a Didi
+  {
+    const ctx = await b.newContext({ viewport: { width: 360, height: 780 } })
+    const p = await ctx.newPage()
+    p.on('pageerror', (e) => problems.push('E pageerror ' + e.message))
+    const tid = (t) => p.getByTestId(t)
+    await p.goto(BASE + '#/home')
+    await tid('add-didi-G3').click()
+    ok(!(await overflowOf(p)), 'Add Didi: no overflow at 360 px')
+    ok((await smallTargets(p)).length === 0, `Add Didi: every control ≥ 44 px (${JSON.stringify(await smallTargets(p))})`)
+    await tid('add-name').fill('Lata')
+    await tid('add-lang-bn').click()
+    await p.screenshot({ path: `${SP}/shots/LITE-13-add-didi.png`, fullPage: true })
+    await tid('add-save').click()
+    await p.waitForSelector('[data-testid=didi-screen]')
+    const newId = await tid('didi-screen').getAttribute('data-learner')
+    await p.goto(BASE + '#/home')
+    await p.reload()
+    await p.waitForSelector('[data-testid=lite-home]')
+    ok((await tid('group-G3').innerText()).includes('Lata') && (await tid('group-G3').innerText()).includes('4'), `Added Didi (${newId}) is in her group after a reload`)
+    await tid('lite-reset').click()
+    await tid('lite-reset-yes').click()
+    ok(!(await tid('group-G3').innerText()).includes('Lata'), 'Reset demo data removes added Didis (after confirmation)')
+    await ctx.close()
+  }
+
   // ── B. Simulated speech: a spoken problem
   {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 } })

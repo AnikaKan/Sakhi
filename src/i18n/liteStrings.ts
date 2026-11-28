@@ -21,7 +21,7 @@ export const LITE_EN = {
   'lite.status.doingWell': 'Doing well',
   'lite.demoNote': 'Demo: all groups and Didis are fictional. Nothing leaves this phone.',
   'lite.reset': 'Reset demo data',
-  'lite.resetConfirm': 'Delete all sessions and restore the demo Didis?',
+  'lite.resetConfirm': 'Delete all sessions and any Didis you added, and restore the demo Didis?',
   'lite.resetYes': 'Yes, reset',
   'lite.cancel': 'Cancel',
 
@@ -185,6 +185,15 @@ export const LITE_EN = {
   'lite.note.appDifficulty': 'Difficulty using the app',
   'lite.note.challengeNotDone': 'Could not do the challenge',
   'lite.note.other': 'Other',
+  'lite.add.title': 'Add a Didi',
+  'lite.add.save': 'Save Didi',
+  'lite.add.name': 'Her first name or nickname',
+  'lite.add.nameHint': 'Name only. No phone numbers, addresses or ID numbers. Saved only on this phone.',
+  'lite.add.language': 'Language she speaks',
+  'lite.add.business': 'Her business',
+  'lite.add.err.empty': 'Please type a name.',
+  'lite.add.err.long': 'Please use a shorter name (30 letters at most).',
+  'lite.add.err.digits': 'Please type only a name, without numbers.',
 } as const
 
 type LiteDict = Record<keyof typeof LITE_EN, string>
@@ -208,7 +217,7 @@ export const LITE_HI: LiteDict = {
   'lite.status.doingWell': 'अच्छा चल रहा है',
   'lite.demoNote': 'डेमो: सभी समूह और दीदी काल्पनिक हैं। कुछ भी इस फ़ोन से बाहर नहीं जाता।',
   'lite.reset': 'डेमो डेटा रीसेट करें',
-  'lite.resetConfirm': 'सभी सत्र मिटाकर डेमो दीदी वापस लाएँ?',
+  'lite.resetConfirm': 'सभी सत्र और आपकी जोड़ी हुई दीदी मिटाकर डेमो दीदी वापस लाएँ?',
   'lite.resetYes': 'हाँ, रीसेट करें',
   'lite.cancel': 'रद्द करें',
 
@@ -372,6 +381,15 @@ export const LITE_HI: LiteDict = {
   'lite.note.appDifficulty': 'ऐप चलाने में दिक्कत',
   'lite.note.challengeNotDone': 'काम नहीं कर पाईं',
   'lite.note.other': 'और कुछ',
+  'lite.add.title': 'दीदी जोड़ें',
+  'lite.add.save': 'दीदी सहेजें',
+  'lite.add.name': 'उनका पहला नाम या उपनाम',
+  'lite.add.nameHint': 'सिर्फ़ नाम। फ़ोन नंबर, पता या पहचान नंबर नहीं। सिर्फ़ इसी फ़ोन पर सहेजा जाता है।',
+  'lite.add.language': 'वह कौन-सी भाषा बोलती हैं',
+  'lite.add.business': 'उनका व्यापार',
+  'lite.add.err.empty': 'कृपया नाम लिखें।',
+  'lite.add.err.long': 'कृपया छोटा नाम लिखें (ज़्यादा से ज़्यादा 30 अक्षर)।',
+  'lite.add.err.digits': 'कृपया सिर्फ़ नाम लिखें, बिना नंबर के।',
 }
 
 export const LITE_TE: LiteDict = {
@@ -393,7 +411,7 @@ export const LITE_TE: LiteDict = {
   'lite.status.doingWell': 'బాగా చేస్తున్నారు',
   'lite.demoNote': 'డెమో: అన్ని గ్రూపులు, దీదీలు కల్పితం. ఏదీ ఈ ఫోన్ బయటకు వెళ్లదు.',
   'lite.reset': 'డెమో డేటా రీసెట్ చేయండి',
-  'lite.resetConfirm': 'అన్ని సెషన్లు తొలగించి డెమో దీదీలను మళ్లీ తీసుకురావాలా?',
+  'lite.resetConfirm': 'అన్ని సెషన్లు, మీరు జోడించిన దీదీలను తొలగించి డెమో దీదీలను మళ్లీ తీసుకురావాలా?',
   'lite.resetYes': 'అవును, రీసెట్ చేయండి',
   'lite.cancel': 'రద్దు',
 
@@ -557,4 +575,13 @@ export const LITE_TE: LiteDict = {
   'lite.note.appDifficulty': 'యాప్ వాడటంలో ఇబ్బంది',
   'lite.note.challengeNotDone': 'పని చేయలేకపోయారు',
   'lite.note.other': 'ఇతర',
+  'lite.add.title': 'దీదీని జోడించండి',
+  'lite.add.save': 'దీదీని సేవ్ చేయండి',
+  'lite.add.name': 'ఆమె మొదటి పేరు లేదా ముద్దు పేరు',
+  'lite.add.nameHint': 'పేరు మాత్రమే. ఫోన్ నంబర్లు, చిరునామా లేదా గుర్తింపు నంబర్లు వద్దు. ఈ ఫోన్‌లో మాత్రమే సేవ్ అవుతుంది.',
+  'lite.add.language': 'ఆమె మాట్లాడే భాష',
+  'lite.add.business': 'ఆమె వ్యాపారం',
+  'lite.add.err.empty': 'దయచేసి పేరు టైప్ చేయండి.',
+  'lite.add.err.long': 'దయచేసి చిన్న పేరు వాడండి (గరిష్టంగా 30 అక్షరాలు).',
+  'lite.add.err.digits': 'దయచేసి నంబర్లు లేకుండా పేరు మాత్రమే టైప్ చేయండి.',
 }

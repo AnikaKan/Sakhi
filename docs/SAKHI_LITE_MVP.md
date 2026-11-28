@@ -105,6 +105,8 @@ A Didi asks by voice (or the coordinator types, or taps a common question). Sakh
 
 Tests: 752 unit + screen tests; browser suite 62 / 62 (adds: new session at 360 px, own session skips attendance, Didi page edits survive a reload, no overflow in en / te / ta, controls ≥ 44 px). Coordinator marks do not change the app's own measured level; both are shown.
 
+**Add a Didi (added 2026-11-27).** "➕ Add a Didi" on each group card (and on the New session screen) opens a short form: first name or nickname, group, the language she speaks, her business (defaults to the group's). Names with digits or anything that looks like a phone, account or ID number are refused. She gets the next code (DL-11, DL-12, …), appears in her group, can be marked present, and has her own page. Stored only on this phone (`hisaab.lite.members.v1` + her learner record). "Reset demo data" (with confirmation) removes added Didis too. Not yet possible: editing or removing one Didi, or moving her to another group.
+
 ## 6. Tests (2026-11-26)
 
 | Check | Result |

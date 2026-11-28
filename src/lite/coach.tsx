@@ -14,9 +14,13 @@ import { CHALLENGES, challengeWording } from '../progress/challenges'
 import { MAX_NOTE } from '../progress/engine'
 import { NOTE_CATEGORIES, type NoteCategory } from '../progress/types'
 import type { Concept } from '../assessment/types'
-import { GROUPS, PROBLEM_TYPES, PROBLEMS_BY_ID, TOPIC_ORDER, commonBusiness, groupOf, newCustomSession, openSessionOf, problemsOf, suggestTopic, type ProblemId } from './model'
+import { PROBLEM_TYPES, PROBLEMS_BY_ID, TOPIC_ORDER, commonBusiness, groupOf, newCustomSession, openSessionOf, problemsOf, suggestTopic, type ProblemId } from './model'
 import { addProblem, loadDidiData, markOf, setMark, type TopicMark } from './didiData'
-import { SectionTitle, STATUS_DOT, useSessions, useT } from './screens'
+import { NAME_MAX, addMember, checkName, nextLearnerId } from './members'
+import { createProfile, markOnboarded } from '../progress/engine'
+import { LANGS, type Lang } from '../i18n/strings'
+import type { Business } from '../lib/calc'
+import { SectionTitle, STATUS_DOT, useGroups, useSessions, useT } from './screens'
 
 const chip = (on: boolean) => `flex min-h-[48px] items-center gap-2 rounded-full px-4 text-base font-bold ${on ? 'bg-brand text-white' : 'bg-white text-ink ring-1 ring-line'}`
 
@@ -27,6 +31,7 @@ export function NewSessionScreen() {
   const { lang, learners, progressOf, now } = useApp()
   const navigate = useNavigate()
   const { sessions, save } = useSessions()
+  const groups = useGroups()
   const [picked, setPicked] = useState<string[]>([])
   const [topic, setTopic] = useState<Concept | null>(null)
   const name = (id: string) => learners.find((l) => l.learnerId === id)?.alias[lang] ?? id
@@ -51,7 +56,7 @@ export function NewSessionScreen() {
     >
       <div data-testid="own-new" className="space-y-5">
         <p className="text-lg">{t('lite.own.sub')}</p>
-        {GROUPS.map((g) => (
+        {groups.map((g) => (
           <div key={g.id}>
             <div className="mb-1.5 text-base font-bold text-muted">
               {BUSINESS_WORDS[lang][g.business].emoji} {t(`lite.group.${g.id}`)}
@@ -66,6 +71,9 @@ export function NewSessionScreen() {
             </div>
           </div>
         ))}
+        <button data-testid="own-add-didi" onClick={() => navigate('/add-didi')} className="min-h-[48px] rounded-full bg-white px-4 text-base font-bold text-brand ring-1 ring-brand/40">
+          ➕ {t('lite.add.title')}
+        </button>
         {picked.length > 0 && (
           <div className="rounded-2xl bg-white p-4 ring-1 ring-line" data-testid="own-topic" data-topic={chosenTopic}>
             <div className="text-sm font-bold text-muted">{topic ? t('lite.topicThisWeek') : t('lite.own.suggested')}</div>
@@ -98,7 +106,8 @@ export function DidiScreen() {
   const [text, setText] = useState('')
   const [noteMsg, setNoteMsg] = useState<'saved' | 'personal' | null>(null)
   const p = learners.find((l) => l.learnerId === id)
-  const g = groupOf(id)
+  const groups = useGroups()
+  const g = groupOf(id, groups)
   const notes = useMemo(() => (p ? notesOf(p) : []), [p])
   if (!p || !g) return <ScreenShell back="/home">{null}</ScreenShell>
   const s = coachSummaryOf(id)!
@@ -313,6 +322,107 @@ export function DidiScreen() {
         >
           {open ? t('lite.didi.continueOne') : t('lite.didi.one')}
         </button>
+      </div>
+    </ScreenShell>
+  )
+}
+
+// ── Add a Didi ───────────────────────────────────────────────────────
+
+export function AddDidiScreen() {
+  const t = useT()
+  const { groupId } = useParams()
+  const { lang, learners, repo, store, now } = useApp()
+  const navigate = useNavigate()
+  const groups = useGroups()
+  const [name, setName] = useState('')
+  const [group, setGroup] = useState<string>(groupId && groups.some((g) => g.id === groupId) ? groupId : groups[0].id)
+  const [didiLang, setDidiLang] = useState<Lang>(lang)
+  const [business, setBusiness] = useState<Business>(groups.find((g) => g.id === group)!.business)
+  const [error, setError] = useState<string | null>(null)
+  const save = () => {
+    const c = checkName(name)
+    if (!c.ok) return setError(c.reason)
+    const learnerId = nextLearnerId(learners)
+    const alias = Object.fromEntries(LANGS.map((l) => [l.code, c.name])) as Record<Lang, string>
+    repo.save(markOnboarded(createProfile({ learnerId, alias, language: didiLang, business, now: now(), isDemo: false })))
+    addMember(store, { learnerId, groupId: group })
+    navigate(`/didi/${learnerId}`, { replace: true })
+  }
+  return (
+    <ScreenShell
+      back="/home"
+      title={t('lite.add.title')}
+      footer={
+        <button data-testid="add-save" disabled={!name.trim()} onClick={save} className="min-h-[56px] w-full rounded-full bg-brand px-5 text-lg font-bold text-white disabled:bg-disabled disabled:text-disabled-ink">
+          ✓ {t('lite.add.save')}
+        </button>
+      }
+    >
+      <div data-testid="add-didi" className="space-y-5">
+        <div>
+          <label htmlFor="add-name" className="text-base font-bold">
+            {t('lite.add.name')}
+          </label>
+          <input
+            id="add-name"
+            data-testid="add-name"
+            value={name}
+            maxLength={NAME_MAX}
+            onChange={(e) => {
+              setName(e.target.value)
+              setError(null)
+            }}
+            autoComplete="off"
+            className="mt-1 min-h-[52px] w-full rounded-xl bg-white px-4 text-xl font-semibold ring-1 ring-line focus:outline-none focus:ring-2 focus:ring-brand"
+          />
+          <p className="mt-1 text-sm text-muted">🔒 {t('lite.add.nameHint')}</p>
+          {error && (
+            <p className="mt-1 text-sm font-semibold text-clay" role="status" data-testid="add-error" data-reason={error}>
+              {t(`lite.add.err.${error}`)}
+            </p>
+          )}
+        </div>
+        <div>
+          <div className="mb-1.5 text-base font-bold">{t('lite.didi.group')}</div>
+          <div className="flex flex-wrap gap-2">
+            {groups.map((g) => (
+              <button
+                key={g.id}
+                data-testid={`add-group-${g.id}`}
+                aria-pressed={group === g.id}
+                onClick={() => {
+                  setGroup(g.id)
+                  setBusiness(g.business)
+                }}
+                className={chip(group === g.id)}
+              >
+                {group === g.id && <Check size={18} aria-hidden />}
+                {t(`lite.group.${g.id}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div className="mb-1.5 text-base font-bold">{t('lite.add.language')}</div>
+          <div className="flex flex-wrap gap-2">
+            {LANGS.map((l) => (
+              <button key={l.code} data-testid={`add-lang-${l.code}`} aria-pressed={didiLang === l.code} onClick={() => setDidiLang(l.code)} lang={l.bcp47} className={chip(didiLang === l.code)}>
+                {l.native}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div className="mb-1.5 text-base font-bold">{t('lite.add.business')}</div>
+          <div className="flex flex-wrap gap-2">
+            {(['vegetable', 'tea', 'grocery'] as const).map((b) => (
+              <button key={b} data-testid={`add-biz-${b}`} aria-pressed={business === b} onClick={() => setBusiness(b)} className={chip(business === b)}>
+                {BUSINESS_WORDS[lang][b].emoji} {BUSINESS_WORDS[lang][b].stall}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     </ScreenShell>
   )

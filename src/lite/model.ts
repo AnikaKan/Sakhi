@@ -27,7 +27,7 @@ export const GROUPS: Group[] = [
   { id: 'G3', business: 'grocery', learnerIds: ['DL-04', 'DL-06', 'DL-10'] },
 ]
 
-export const groupOf = (learnerId: string): Group | undefined => GROUPS.find((g) => g.learnerIds.includes(learnerId))
+export const groupOf = (learnerId: string, groups: Group[] = GROUPS): Group | undefined => groups.find((g) => g.learnerIds.includes(learnerId))
 
 // ── Weekly topics ────────────────────────────────────────────────────
 
@@ -229,9 +229,9 @@ export function newSession(o: { sessions: LiteSession[]; group: Group; mode: 'gr
 export const stepsFor = (mode: 'group' | 'one', custom = false): LiteStep[] => (mode === 'one' || custom ? LITE_STEPS.filter((s) => s !== 'attendance') : [...LITE_STEPS])
 
 /** The group a session belongs to: a fixed group, or the coordinator's own selection. */
-export function groupForSession(s: LiteSession | undefined): Group | undefined {
+export function groupForSession(s: LiteSession | undefined, groups: Group[] = GROUPS): Group | undefined {
   if (!s) return undefined
-  return GROUPS.find((g) => g.id === s.groupId) ?? (s.custom ? { id: s.groupId, business: s.custom.business, learnerIds: s.custom.learnerIds } : undefined)
+  return groups.find((g) => g.id === s.groupId) ?? (s.custom ? { id: s.groupId, business: s.custom.business, learnerIds: s.custom.learnerIds } : undefined)
 }
 
 /** Most common business among the chosen Didis (ties: first chosen). Used for the examples in questions. */

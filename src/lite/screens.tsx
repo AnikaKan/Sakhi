@@ -17,8 +17,8 @@ import { challengeWording, mainChallengeFor } from '../progress/challenges'
 import { BigMic, PictureCard } from '../helper/voice'
 import { AskPanel } from '../ask/AskPanel'
 import { loadQuestions } from '../ask/logic'
+import { groupsWith, loadMembers } from './members'
 import {
-  GROUPS,
   PROBLEM_TYPES,
   PROBLEMS_BY_ID,
   STEP_MINUTES,
@@ -51,6 +51,13 @@ export function useSessions() {
   return { sessions, save, reload: () => setSessions(loadSessions(store)) }
 }
 
+/** The groups, including Didis the coordinator added on this phone. */
+export function useGroups() {
+  const { store, learners } = useApp()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => groupsWith(loadMembers(store)), [store, learners])
+}
+
 export function useT() {
   const { t } = useApp()
   return (k: string, v?: Record<string, string | number>) => t(k as StringKey, v)
@@ -69,6 +76,7 @@ export function LiteHome() {
   const { sessions, reload } = useSessions()
   const [confirm, setConfirm] = useState(false)
   const ownOpen = sessions.filter((x) => x.custom && !x.completedAt)
+  const groups = useGroups()
   return (
     <ScreenShell nav>
       <div data-testid="lite-home">
@@ -92,7 +100,7 @@ export function LiteHome() {
           </div>
         )}
         <div className="mt-4 space-y-4">
-          {GROUPS.map((g) => (
+          {groups.map((g) => (
             <GroupCard key={g.id} g={g} sessions={sessions} />
           ))}
         </div>
@@ -167,6 +175,9 @@ function GroupCard({ g, sessions }: { g: Group; sessions: LiteSession[] }) {
       </div>
       <p className="mt-3 text-base">{last ? t('lite.lastSession', { topic: t(`lite.topic.${last.topic}`), date: new Date(last.completedAt!).toLocaleDateString(lang === 'en' ? 'en-IN' : `${lang}-IN`, { day: 'numeric', month: 'short' }) }) : t('lite.noSessionYet')}</p>
       <p className="text-base font-semibold">{t('lite.nextTopic', { topic: t(`lite.topic.${open?.topic ?? nextTopic(sessions, g.id)}`) })}</p>
+      <Link to={`/add-didi/${g.id}`} data-testid={`add-didi-${g.id}`} className="mt-2 inline-flex min-h-[44px] items-center gap-1 text-base font-bold text-brand">
+        ➕ {t('lite.add.title')}
+      </Link>
       <button
         data-testid={`start-${g.id}`}
         onClick={() => navigate(`/session/${g.id}`)}
@@ -207,7 +218,8 @@ export function SessionScreen() {
   const navigate = useNavigate()
   const { sessions, save } = useSessions()
   const custom = groupId.startsWith('C-')
-  const group = GROUPS.find((g) => g.id === groupId) ?? groupForSession(sessions.find((x) => x.groupId === groupId))
+  const groups = useGroups()
+  const group = groups.find((g) => g.id === groupId) ?? groupForSession(sessions.find((x) => x.groupId === groupId), groups)
   const mode: 'group' | 'one' = learnerId ? 'one' : 'group'
   const created = useRef(false)
   const session = group ? openSessionOf(sessions, group.id, mode, learnerId) : undefined
