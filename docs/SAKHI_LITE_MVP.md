@@ -123,6 +123,12 @@ A spoken answer is never used until someone taps "Use: …", so a misheard word 
 
 Tests: 756 unit + screen tests (spoken check-in and practice answers need confirmation; tap-to-hear reads instead of pressing); browser suite 86 / 86 (voice practice answer and tap-to-hear in real Chromium with simulated speech engines; real-microphone accuracy not tested).
 
+## 5d. Lesson plans from a PDF (added 2026-11-27)
+
+Tools → 📄 Lesson plans. Add a curriculum PDF and Claude drafts a Sakhi lesson from it: idea, story, khata picture, questions and challenge, in five languages. If no AI is available, the coordinator writes the lesson herself. The coordinator then reviews, edits and **approves** it, and only approved lessons become session topics. Money answers are always worked out by the app. Drafts that tell her to borrow, invest or buy are refused, and so is any number in the words. Full details and limitations are in `CUSTOM_LESSONS.md`.
+
+Tests: 776 unit + screen tests; browser suite 96 / 96, including section G, which reads a fictional sample PDF in real Chromium. AI drafting has been tested with fixtures only, not with a live key.
+
 ## 6. Tests (2026-11-26)
 
 | Check | Result |
