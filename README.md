@@ -1,8 +1,13 @@
-# Sakhi Lite (MVP)
+# Sakhi
 
-A simpler version of Sakhi, built around how a field programme works: **one field coordinator's phone,
+Voice-first financial-learning companion for rural women microentrepreneurs ("Didis") in India, run by a field coordinator.
+This repository holds **Sakhi Lite**, the current MVP.
+
+## Sakhi Lite (MVP)
+
+A simpler version of Sakhi, built around how a field programme works: **one field coordinator's device (phone, tablet or computer),
 one short session a week** with a group of Didis, or one-to-one with a Didi.
-The full v1 app (learner self-study, diagnostic, Coach View, demo) lives in the `sakhi` folder and is unchanged.
+The earlier v1 app (learner self-study, diagnostic, Coach View, demo) is kept separately and is not in this repository.
 
 See `docs/SAKHI_LITE_MVP.md` for what is built, what is a placeholder, and what to change after the call
 with The/Nudge.
