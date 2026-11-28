@@ -48,7 +48,7 @@ A coordinator (or The/Nudge staff) can take a lesson plan, curriculum or trainin
 - `src/lessons/custom.ts`: storage, PDF reading, the drafting engines, and practice questions
 - `src/lessons/screens.tsx`: the list, PDF upload, and the review / edit / approve screen
 - `src/lessons/useLessons.ts`: approved lessons as topics, and topic titles
-- `docs/samples/sample-curriculum-stock-register.pdf`: a **fictional** sample curriculum for trying the feature
+- `docs/samples/sample-curriculum-stock-register.pdf` and `docs/samples/sample-curriculum-understanding-a-loan.pdf`: **fictional** sample curricula for trying the feature (the loan one explains interest and total to repay; it never says whether to borrow)
 
 ## Tests
 
