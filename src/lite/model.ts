@@ -1,4 +1,4 @@
-// Sakhi Lite: one field coordinator, one phone, a weekly group session (or a one-to-one session).
+// Sakhi Lite: one field coordinator, one device, a weekly group session (or a one-to-one session).
 //
 // Pure data and functions only. Everything here is deterministic: no AI decides a topic, an answer, a
 // problem type or an action. Groups and Didis are FICTIONAL demo data.

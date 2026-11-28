@@ -282,7 +282,7 @@ export const TA_STRINGS: Record<string, string> = {
   'nav.groups': 'குழுக்கள்',
   'nav.tools': 'கருவிகள்',
   'lite.homeTitle': 'உங்கள் குழுக்கள்',
-  'lite.homeSub': 'ஒரு போன், ஒவ்வொரு வாரமும் ஒரு சின்ன அமர்வு.',
+  'lite.homeSub': 'ஒரு சாதனம், ஒவ்வொரு வாரமும் ஒரு சின்ன அமர்வு.',
   'lite.group.G1': 'செவ்வாய் குழு · வார்டு 3',
   'lite.group.G2': 'வியாழன் குழு · மார்க்கெட் ரோடு',
   'lite.group.G3': 'சனி குழு · கோயில் தெரு',

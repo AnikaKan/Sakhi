@@ -420,8 +420,8 @@ describe('coordinator screens', () => {
     render(<Shell at="/home" />)
     await click(id('hear-toggle'))
     expect(id('hear-banner')).toBeTruthy()
-    await click(screen.getByText('One phone, one short session each week.'))
-    expect(synth.spoken.at(-1)?.text).toContain('One phone, one short session each week.')
+    await click(screen.getByText('One device, one short session each week.'))
+    expect(synth.spoken.at(-1)?.text).toContain('One device, one short session each week.')
     await click(id('start-G1'))
     expect(path).toBe('/home') // read aloud, not pressed
     expect(synth.spoken.at(-1)?.text).toContain('Start group session')

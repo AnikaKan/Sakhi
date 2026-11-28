@@ -282,7 +282,7 @@ export const BN_STRINGS: Record<string, string> = {
   'nav.groups': 'দল',
   'nav.tools': 'টুল',
   'lite.homeTitle': 'আপনার দলগুলো',
-  'lite.homeSub': 'একটা ফোন, প্রতি সপ্তাহে একটা ছোট সেশন।',
+  'lite.homeSub': 'একটা ডিভাইস, প্রতি সপ্তাহে একটা ছোট সেশন।',
   'lite.group.G1': 'মঙ্গলবারের দল · ওয়ার্ড 3',
   'lite.group.G2': 'বৃহস্পতিবারের দল · বাজার রোড',
   'lite.group.G3': 'শনিবারের দল · মন্দির গলি',
