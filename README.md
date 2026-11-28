@@ -1,6 +1,6 @@
 # Sakhi
 
-Voice-first financial-learning companion for rural women microentrepreneurs ("Didis") in India, run by a field coordinator.
+An interactive app for rural women entrepreneurs: a voice-first financial-learning companion for rural women microentrepreneurs ("Didis") in India, run by a field coordinator.
 This repository holds **Sakhi Lite**, the current MVP.
 
 ## Sakhi Lite (MVP)
