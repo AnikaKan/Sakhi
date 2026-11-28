@@ -5,6 +5,7 @@ import { LessonRoute } from './learning/ui/LessonExperience'
 import { MoneyTool, PriceTool } from './helper/screens'
 import { LiteHome, SessionScreen, ToolsScreen } from './lite/screens'
 import { AddDidiScreen, DidiScreen, NewSessionScreen } from './lite/coach'
+import { SessionsScreen } from './lite/sessionsList'
 import { AskScreen } from './ask/AskPanel'
 import { LessonEditScreen, LessonPlansScreen, NewLessonScreen } from './lessons/screens'
 
@@ -17,6 +18,7 @@ export function AppRoutes() {
       <Route path="/new-session" element={<NewSessionScreen />} />
       <Route path="/add-didi" element={<AddDidiScreen />} />
       <Route path="/add-didi/:groupId" element={<AddDidiScreen />} />
+      <Route path="/sessions" element={<SessionsScreen />} />
       <Route path="/session/:groupId" element={<SessionScreen />} />
       <Route path="/session/:groupId/one/:learnerId" element={<SessionScreen />} />
       <Route path="/ask" element={<AskScreen />} />

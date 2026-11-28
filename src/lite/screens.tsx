@@ -127,6 +127,11 @@ export function LiteHome() {
             </li>
           ))}
         </ul>
+        {sessions.length > 0 && (
+          <button data-testid="all-sessions" onClick={() => navigate('/sessions')} className="mt-4 flex min-h-[48px] items-center gap-2 rounded-full bg-white px-4 text-base font-bold text-brand ring-1 ring-brand/40">
+            🗂️ {t('lite.sessions.link', { n: sessions.length })}
+          </button>
+        )}
         <p className="mt-4 text-sm text-muted">🔒 {t('lite.demoNote')}</p>
         {confirm ? (
           <div className="mt-2 rounded-2xl bg-white p-3 ring-1 ring-line" role="alertdialog" aria-label={t('lite.resetConfirm')}>

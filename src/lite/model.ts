@@ -244,6 +244,9 @@ export function commonBusiness(businesses: Business[]): Business {
 }
 
 /** A session with Didis the coordinator picked (from any group). Attendance is already known. */
+/** Remove one session record. Answers already saved to a Didi's own record are not changed. */
+export const deleteSession = (sessions: LiteSession[], id: string): LiteSession[] => sessions.filter((s) => s.id !== id)
+
 export const SESSION_NAME_MAX = 40
 /** An optional name for an own session ("Tuesday group · Ward 3"). Short numbers like a ward are fine;
  *  anything that looks like a phone, account or ID number is refused. */

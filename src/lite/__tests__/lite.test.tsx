@@ -11,6 +11,7 @@ import { SpeechProvider } from '../../speech/SpeechContext'
 import { flush, RecognitionHarness, SynthHarness, V } from '../../speech/__tests__/fakes'
 import { LiteHome, SessionScreen, ToolsScreen } from '../screens'
 import { AddDidiScreen, DidiScreen, NewSessionScreen } from '../coach'
+import { SessionsScreen } from '../sessionsList'
 import { checkName, groupsWith, loadMembers, nextLearnerId } from '../members'
 import { GROUPS, PROBLEM_TYPES, SESSIONS_KEY, checkSessionName, commonBusiness, groupForSession, loadSessions, matchProblem, nextTopic, suggestTopic, summarize, type LiteSession } from '../model'
 import { DIDI_KEY, loadDidiData } from '../didiData'
@@ -138,6 +139,7 @@ function Shell({ at }: { at: string }) {
             <Route path="/session/:groupId" element={<SessionScreen />} />
             <Route path="/session/:groupId/one/:learnerId" element={<SessionScreen />} />
             <Route path="/tools" element={<ToolsScreen />} />
+            <Route path="/sessions" element={<SessionsScreen />} />
           </Routes>
         </MemoryRouter>
       </SpeechProvider>
@@ -348,6 +350,25 @@ describe('coordinator screens', () => {
     cleanup()
     render(<Shell at="/home" />)
     expect(document.querySelector('[data-testid^="own-name-C-"]')!.textContent).toBe('Tuesday group · Ward 3')
+  })
+
+  it('all sessions: listed newest first; delete asks first and removes only that session (her record keeps her answers)', async () => {
+    store.setItem(SESSIONS_KEY, JSON.stringify([base({ id: 'LS-1', completedAt: '2026-11-26T11:00:00.000Z', attendees: ['DL-02'] }), base({ id: 'LS-2', groupId: 'G2', step: 'listen', startedAt: '2026-11-27T10:00:00.000Z', attendees: ['DL-03'] })]))
+    render(<Shell at="/home" />)
+    expect(id('all-sessions').textContent).toContain('All sessions (2)')
+    await click(id('all-sessions'))
+    expect(path).toBe('/sessions')
+    const rows = [...document.querySelectorAll('[data-testid^="session-row-"]')].map((e) => e.getAttribute('data-testid'))
+    expect(rows).toEqual(['session-row-LS-2', 'session-row-LS-1'])
+    expect(id('session-row-LS-1').textContent).toContain('Finished')
+    expect(id('session-row-LS-2').textContent).toContain('Not finished')
+    await click(id('session-delete-LS-1'))
+    expect(loadSessions(store)).toHaveLength(2) // nothing deleted until confirmed
+    expect(screen.getByRole('alertdialog').textContent).toContain('already saved to each Didi')
+    await click(id('session-delete-yes-LS-1'))
+    expect(loadSessions(store).map((x) => x.id)).toEqual(['LS-2'])
+    expect(id('session-deleted')).toBeTruthy()
+    expect(screen.queryByTestId('session-row-LS-1')).toBeNull()
   })
 
   it('session names: ward numbers are fine; long numbers and very long names are not', () => {
