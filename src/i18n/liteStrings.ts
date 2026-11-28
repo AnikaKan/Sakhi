@@ -194,6 +194,16 @@ export const LITE_EN = {
   'lite.add.err.empty': 'Please type a name.',
   'lite.add.err.long': 'Please use a shorter name (30 letters at most).',
   'lite.add.err.digits': 'Please type only a name, without numbers.',
+  'lite.mic.say': 'Say the answer',
+  'lite.mic.heard': 'I heard: “{x}”',
+  'lite.mic.use': 'Use: {x}',
+  'lite.mic.noMatch': 'That didn’t match an answer. Try again or tap.',
+  'lite.mic.tapInstead': 'Tap your answer instead.',
+  'lite.hear.toggle': 'Tap to hear any words on this screen',
+  'lite.hear.short': 'Hear',
+  'lite.hear.banner': 'Tap any words to hear them. Tap 🔊 again to stop.',
+  'lite.ci.qDidi': 'Did you try last week’s challenge?',
+  'lite.pb.qDidi': 'What is hard in your business right now?',
 } as const
 
 type LiteDict = Record<keyof typeof LITE_EN, string>
@@ -390,6 +400,16 @@ export const LITE_HI: LiteDict = {
   'lite.add.err.empty': 'कृपया नाम लिखें।',
   'lite.add.err.long': 'कृपया छोटा नाम लिखें (ज़्यादा से ज़्यादा 30 अक्षर)।',
   'lite.add.err.digits': 'कृपया सिर्फ़ नाम लिखें, बिना नंबर के।',
+  'lite.mic.say': 'जवाब बोलें',
+  'lite.mic.heard': 'मैंने सुना: “{x}”',
+  'lite.mic.use': 'यह चुनें: {x}',
+  'lite.mic.noMatch': 'यह किसी जवाब से नहीं मिला। फिर बोलें या टैप करें।',
+  'lite.mic.tapInstead': 'इसकी जगह अपने जवाब पर टैप करें।',
+  'lite.hear.toggle': 'इस स्क्रीन के किसी भी शब्द को सुनने के लिए टैप करें',
+  'lite.hear.short': 'सुनें',
+  'lite.hear.banner': 'किसी भी शब्द पर टैप करें और सुनें। बंद करने के लिए 🔊 फिर दबाएँ।',
+  'lite.ci.qDidi': 'क्या आपने पिछले हफ़्ते का काम किया?',
+  'lite.pb.qDidi': 'अभी आपके व्यापार में क्या मुश्किल है?',
 }
 
 export const LITE_TE: LiteDict = {
@@ -584,4 +604,14 @@ export const LITE_TE: LiteDict = {
   'lite.add.err.empty': 'దయచేసి పేరు టైప్ చేయండి.',
   'lite.add.err.long': 'దయచేసి చిన్న పేరు వాడండి (గరిష్టంగా 30 అక్షరాలు).',
   'lite.add.err.digits': 'దయచేసి నంబర్లు లేకుండా పేరు మాత్రమే టైప్ చేయండి.',
+  'lite.mic.say': 'జవాబు చెప్పండి',
+  'lite.mic.heard': 'నేను విన్నది: “{x}”',
+  'lite.mic.use': 'ఇది వాడండి: {x}',
+  'lite.mic.noMatch': 'ఇది ఏ జవాబుతోనూ సరిపోలలేదు. మళ్లీ చెప్పండి లేదా నొక్కండి.',
+  'lite.mic.tapInstead': 'బదులుగా మీ జవాబుపై నొక్కండి.',
+  'lite.hear.toggle': 'ఈ స్క్రీన్‌లో ఏ మాటలనైనా వినడానికి నొక్కండి',
+  'lite.hear.short': 'వినండి',
+  'lite.hear.banner': 'ఏ మాటలపైనైనా నొక్కి వినండి. ఆపడానికి 🔊 మళ్లీ నొక్కండి.',
+  'lite.ci.qDidi': 'గత వారం పని చేశారా?',
+  'lite.pb.qDidi': 'ఇప్పుడు మీ వ్యాపారంలో ఏది కష్టంగా ఉంది?',
 }

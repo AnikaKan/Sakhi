@@ -28,6 +28,14 @@ export const OPTION_SYNONYMS: Record<string, Partial<Record<Lang, string[]>>> = 
     bn: ['জানি না', 'জানিনা', 'বলতে পারব না', 'not sure'],
     ta: ['தெரியாது', 'தெரியல', 'சொல்ல முடியாது', 'not sure'],
   },
+  // Check-in: "Did you try last week's challenge?" → "a little"
+  partly: {
+    en: ['a little', 'partly', 'little bit', 'some of it', 'half'],
+    hi: ['थोड़ा', 'थोड़ा सा', 'थोड़ा-बहुत', 'कुछ', 'आधा', 'thoda', 'kuch'],
+    te: ['కొంచెం', 'కొద్దిగా', 'సగం', 'konchem', 'koddiga'],
+    bn: ['একটু', 'কিছুটা', 'অর্ধেক'],
+    ta: ['கொஞ்சம்', 'கொஞ்சமா', 'பாதி'],
+  },
   // Comprehension check: "Did profit go up?"
   up: { en: ['went up', 'increased', 'up', 'yes'], hi: ['बढ़ा', 'बढ़ गया', 'बढ़ गई', 'हाँ', 'हां', 'badha', 'badh gaya', 'badh gayi', 'haan'], te: ['పెరిగింది', 'పెరిగిపోయింది', 'అవును', 'perigindi', 'perigipoyindi', 'avunu'], bn: ['বেড়েছে', 'বাড়ল', 'বেশি', 'হ্যাঁ'], ta: ['கூடியது', 'அதிகமானது', 'ஏறியது', 'ஆமாம்'] },
   down: { en: ['went down', 'decreased', 'down', 'less', 'no'], hi: ['घटा', 'घट गया', 'घट गई', 'घटी', 'कम', 'नहीं', 'ghata', 'ghat gaya', 'ghat gayi', 'kam', 'nahi'], te: ['తగ్గింది', 'తగ్గిపోయింది', 'తక్కువ', 'లేదు', 'taggindi', 'taggipoyindi', 'ledu'], bn: ['কমেছে', 'কমল', 'কম', 'না'], ta: ['குறைந்தது', 'குறைஞ்சது', 'குறைவு', 'இல்லை'] },

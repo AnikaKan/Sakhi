@@ -107,6 +107,22 @@ Tests: 752 unit + screen tests; browser suite 62 / 62 (adds: new session at 360 
 
 **Add a Didi (added 2026-11-27).** "➕ Add a Didi" on each group card (and on the New session screen) opens a short form: first name or nickname, group, the language she speaks, her business (defaults to the group's). Names with digits or anything that looks like a phone, account or ID number are refused. She gets the next code (DL-11, DL-12, …), appears in her group, can be marked present, and has her own page. Stored only on this phone (`hisaab.lite.members.v1` + her learner record). "Reset demo data" (with confirmation) removes added Didis too. Not yet possible: editing or removing one Didi, or moving her to another group.
 
+## 5c. Voice on every question, and tap-to-hear (added 2026-11-27)
+
+| Where | Speak an answer | Hear it |
+|---|---|---|
+| Last week (check-in), each Didi | 🎤 "Say the answer": Yes / A little / Not yet (en, hi, te, bn, ta words) | 🔊 the question and her challenge |
+| Practise questions | 🎤 "Say the answer": amounts or words | 🔊 question and choices; feedback |
+| Business problems | 🎤 as before | 🔊 the question, in words for the Didi |
+| Ask Sakhi, Tools amounts, full lesson | 🎤 as before | 🔊 as before |
+| **Any screen** | — | **🔊 button in the header turns on "tap to hear"**: tapping any words reads them aloud instead of pressing them; tap 🔊 again to stop |
+
+A spoken answer is never used until someone taps "Use: …", so a misheard word never becomes an answer. Anything that sounds like a PIN, OTP or ID number is hidden and not used.
+
+**The microphone does not work on the Claude artifact page.** Claude pages cannot use a microphone (the browser frame blocks it), so there the app shows "speech not available" and tapping works. On a normal website (Netlify, Render) or when run locally, the microphone works in Chrome / Edge on Android and computers; the browser asks for permission the first time. If permission was refused, it must be allowed again in the browser's site settings. Safari and Firefox have limited speech recognition; Sarvam (server key) removes that dependency.
+
+Tests: 756 unit + screen tests (spoken check-in and practice answers need confirmation; tap-to-hear reads instead of pressing); browser suite 86 / 86 (voice practice answer and tap-to-hear in real Chromium with simulated speech engines; real-microphone accuracy not tested).
+
 ## 6. Tests (2026-11-26)
 
 | Check | Result |

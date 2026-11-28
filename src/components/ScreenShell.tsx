@@ -1,7 +1,8 @@
 import { useOnline } from '../speech/SpeechContext'
-import { useState, type ReactNode } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
-import { Check, ChevronLeft, Globe, WifiOff, X } from 'lucide-react'
+import { Check, ChevronLeft, Globe, Volume2, WifiOff, X } from 'lucide-react'
+import { useSpeaker } from '../speech/useVoiceInteraction'
 import { useApp } from '../state/AppState'
 import { LANGS } from '../i18n/strings'
 import { StepDots } from './ui'
@@ -30,9 +31,25 @@ export function ScreenShell({ title, back, nav, footer, step, wide, children }: 
   const navigate = useNavigate()
   const [sheet, setSheet] = useState(false)
   const col = wide ? 'max-w-6xl' : 'max-w-2xl'
+  // "Tap to hear": while on, tapping any words on the screen reads them aloud instead of pressing them.
+  const sp = useSpeaker(lang)
+  const [hear, setHear] = useState(false)
+  const hearTap = (e: MouseEvent) => {
+    if (!hear) return
+    const target = e.target as HTMLElement
+    if (target.closest('[data-no-hear]')) return
+    const el = target.closest('p,h1,h2,h3,h4,li,label,button,a,dt,dd,td,th,span,input,textarea') as HTMLElement | null
+    const text = (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.value || el.placeholder : el?.innerText || el?.textContent || '').replace(/\s+/g, ' ').trim()
+    if (!el || !text) return
+    e.preventDefault()
+    e.stopPropagation()
+    el.classList.add('hearing-now')
+    window.setTimeout(() => el.classList.remove('hearing-now'), 1600)
+    void sp.speak(text)
+  }
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden text-ink">
+    <div className="relative flex h-full flex-col overflow-hidden text-ink" onClickCapture={hearTap} data-hear-mode={hear}>
       <div className="blockprint shrink-0" aria-hidden />
       <header className="shrink-0 border-b border-line/70">
         <div className="mx-auto flex min-h-[60px] w-full max-w-6xl items-center gap-2 px-2 py-1 md:px-6">
@@ -47,8 +64,22 @@ export function ScreenShell({ title, back, nav, footer, step, wide, children }: 
           ) : (
             <HomeLogo />
           )}
-          <h1 className={`line-clamp-2 min-w-0 flex-1 py-1 text-xl font-bold leading-tight ${title ? '' : 'text-brand'}`}>{title ?? t('appName')}</h1>
+          <h1 className={`line-clamp-2 min-w-0 flex-1 py-1 text-lg font-bold leading-tight md:text-xl ${title ? '' : 'text-brand'}`}>{title ?? t('appName')}</h1>
           {nav && <TopTabs />}
+          <button
+            data-no-hear
+            data-testid="hear-toggle"
+            aria-pressed={hear}
+            onClick={() => {
+              if (hear) sp.stop()
+              setHear(!hear)
+            }}
+            className={`flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 rounded-full px-3 text-sm font-bold ring-2 ${hear ? 'bg-marigold text-ink ring-marigold' : 'bg-white text-brand ring-brand/30'}`}
+            aria-label={t('lite.hear.toggle' as never)}
+          >
+            <Volume2 size={20} aria-hidden />
+            <span className="hidden sm:inline">{t('lite.hear.short' as never)}</span>
+          </button>
           <button
             onClick={() => setSheet(true)}
             className="flex min-h-[44px] shrink-0 items-center gap-1 rounded-full bg-white px-3 text-sm font-bold text-brand ring-2 ring-brand/30 active:bg-brand-soft"
@@ -60,6 +91,14 @@ export function ScreenShell({ title, back, nav, footer, step, wide, children }: 
           </button>
         </div>
       </header>
+
+      {hear && (
+        <div className="shrink-0 bg-marigold-soft" data-no-hear data-testid="hear-banner" role="status">
+          <div className={`mx-auto flex w-full items-center gap-2 px-5 py-2 text-base font-semibold md:px-8 ${col}`}>
+            <Volume2 size={20} aria-hidden /> {t('lite.hear.banner' as never)}
+          </div>
+        </div>
+      )}
 
       {step && (
         <div className={`mx-auto w-full shrink-0 px-5 pb-2 pt-3 md:px-8 ${col}`}>

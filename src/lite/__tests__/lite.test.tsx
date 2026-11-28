@@ -390,6 +390,46 @@ describe('coordinator screens', () => {
     expect(id('att-DL-11').textContent).toContain('Sita') // she can be marked present
   })
 
+  it('voice: a practice question and a check-in can be answered by speaking (confirmed before it counts)', async () => {
+    render(<Shell at="/session/G2" />)
+    await click(id('att-DL-03')) // Sunita has last week's challenge waiting
+    await next()
+    expect(step()).toBe('checkin')
+    rec.script = { kind: 'result', transcript: 'a little' }
+    await click(id('ci-voice-DL-03-mic'))
+    await act(flush)
+    expect(id('ci-voice-DL-03-heard').dataset.match).toBe('partly')
+    expect(screen.queryByTestId('ci-saved-DL-03')).toBeNull() // nothing saved until confirmed
+    await click(id('ci-voice-DL-03-use'))
+    expect(id('ci-saved-DL-03').textContent).toContain('A little')
+    await next()
+    await next()
+    expect(step()).toBe('practise')
+    await click(id('who-DL-03'))
+    const correct = document.querySelector('[data-outcome="correct"]')!.textContent!.trim() // e.g. "₹800"
+    const before = app.progressOf('DL-03')!.practice.total
+    rec.script = { kind: 'result', transcript: correct.replace('₹', '') }
+    await click(id('practise-voice-mic'))
+    await act(flush)
+    await click(id('practise-voice-use'))
+    expect(id('practise-feedback').dataset.outcome).toBe('correct')
+    expect(app.progressOf('DL-03')!.practice.total).toBe(before + 1)
+  })
+
+  it('tap-to-hear: with 🔊 on, tapping any words reads them aloud instead of pressing them', async () => {
+    render(<Shell at="/home" />)
+    await click(id('hear-toggle'))
+    expect(id('hear-banner')).toBeTruthy()
+    await click(screen.getByText('One phone, one short session each week.'))
+    expect(synth.spoken.at(-1)?.text).toContain('One phone, one short session each week.')
+    await click(id('start-G1'))
+    expect(path).toBe('/home') // read aloud, not pressed
+    expect(synth.spoken.at(-1)?.text).toContain('Start group session')
+    await click(id('hear-toggle'))
+    await click(id('start-G1'))
+    expect(path).toBe('/session/G1') // back to normal
+  })
+
   it('works in Bengali and Tamil', async () => {
     render(<Shell at="/home" />)
     act(() => app.setLang('bn'))

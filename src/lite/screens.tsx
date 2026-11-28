@@ -16,6 +16,7 @@ import { practiceFor, type SessionPractice } from '../coaching/sessionContent'
 import { challengeWording, mainChallengeFor } from '../progress/challenges'
 import { BigMic, PictureCard } from '../helper/voice'
 import { AskPanel } from '../ask/AskPanel'
+import { MicChoice } from '../components/speech/MicChoice'
 import { loadQuestions } from '../ask/logic'
 import { groupsWith, loadMembers } from './members'
 import {
@@ -376,26 +377,44 @@ function CheckinStep({ s }: { s: LiteSession }) {
             <p className="mt-1 text-base leading-relaxed text-muted" lang={lang}>
               {challengeWording(challengeId, lang, p.business)}
             </p>
+            {!saved[id] && <SpeakControls className="mt-2" text={`${t('lite.ci.qDidi')} ${challengeWording(challengeId, lang, p.business)}`} lang={lang} compact />}
             {saved[id] ? (
               <p className="mt-2 text-base font-bold text-leaf" data-testid={`ci-saved-${id}`}>
                 ✓ {t('lite.ci.saved')} · {t(`lite.ci.${saved[id]}`)}
               </p>
             ) : (
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {(['done', 'partly', 'notYet'] as const).map((x) => (
-                  <button
-                    key={x}
-                    data-testid={`ci-${id}-${x}`}
-                    onClick={() => {
+              <>
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  {(['done', 'partly', 'notYet'] as const).map((x) => (
+                    <button
+                      key={x}
+                      data-testid={`ci-${id}-${x}`}
+                      onClick={() => {
+                        coachCheckIn(id, recordId, x, [])
+                        setSaved({ ...saved, [id]: x })
+                      }}
+                      className="min-h-[56px] rounded-2xl bg-paper px-2 text-base font-bold ring-1 ring-line"
+                    >
+                      {x === 'done' ? '✅' : x === 'partly' ? '🌗' : '⏳'} {t(`lite.ci.${x}`)}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-2">
+                  <MicChoice
+                    testid={`ci-voice-${id}`}
+                    options={[
+                      { id: 'yes', label: t('lite.ci.done') },
+                      { id: 'partly', label: t('lite.ci.partly') },
+                      { id: 'no', label: t('lite.ci.notYet') },
+                    ]}
+                    onChoose={(o) => {
+                      const x = o === 'yes' ? 'done' : o === 'partly' ? 'partly' : 'notYet'
                       coachCheckIn(id, recordId, x, [])
                       setSaved({ ...saved, [id]: x })
                     }}
-                    className="min-h-[56px] rounded-2xl bg-paper px-2 text-base font-bold ring-1 ring-line"
-                  >
-                    {x === 'done' ? '✅' : x === 'partly' ? '🌗' : '⏳'} {t(`lite.ci.${x}`)}
-                  </button>
-                ))}
-              </div>
+                  />
+                </div>
+              </>
             )}
           </div>
         )
@@ -562,6 +581,13 @@ function PractiseStep({ group, s, update }: StepProps & { group: Group }) {
           </button>
         ))}
       </div>
+      {!picked && (
+        <MicChoice
+          testid="practise-voice"
+          options={q.options.map((o) => ({ id: o.id, label: o.label, ...(/^₹[\d,]+$/.test(o.label) ? { amount: Number(o.label.replace(/[^\d]/g, '')) } : {}) }))}
+          onChoose={(oid) => answer(q.options.find((o) => o.id === oid)!)}
+        />
+      )}
       {opt && (
         <div className={`rounded-2xl p-3 ${opt.outcome === 'correct' ? 'bg-leaf-soft' : 'bg-clay-soft'}`} data-testid="practise-feedback" data-outcome={opt.outcome}>
           <p className="text-lg font-bold">{opt.outcome === 'correct' ? `🎉 ${t('lite.pr.right')}` : `💡 ${t('lite.pr.notRight')}`}</p>
@@ -697,6 +723,7 @@ function ProblemStep({ s, update }: StepProps) {
       <div>
         <p className="text-xl font-semibold leading-snug">{t('lite.pb.q')}</p>
         <p className="mt-1 text-base text-muted">{t('lite.pb.sub')}</p>
+        <SpeakControls className="mt-2" text={t('lite.pb.qDidi')} lang={lang} compact />
       </div>
       {s.mode === 'group' && (
         <div>

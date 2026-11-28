@@ -77,3 +77,8 @@ h1, h2, h3 { letter-spacing: -0.005em; }
 .khata-row .k-amount { font-variant-numeric: tabular-nums; font-weight: 700; font-family: 'Baloo 2', 'Noto Sans', sans-serif; font-size: 1.25rem; }
 
 @media (prefers-reduced-motion: reduce) { .stamp { transform: none; } }
+
+/* Tap-to-hear mode: show what can be tapped, and mark the words being read. */
+[data-hear-mode="true"] main p, [data-hear-mode="true"] main h1, [data-hear-mode="true"] main h2, [data-hear-mode="true"] main h3,
+[data-hear-mode="true"] main li, [data-hear-mode="true"] main button, [data-hear-mode="true"] main label { cursor: help; }
+.hearing-now { outline: 3px solid #E3A42B !important; outline-offset: 3px; border-radius: 8px; background-color: rgba(227, 164, 43, .18) !important; }
